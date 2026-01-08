@@ -1,0 +1,4337 @@
+var readDicomTags = (() => {
+  var r = import.meta.url
+  return async function(e) {
+    var t,
+      n,
+      o = void 0 !== (e = e || {}) ? e : {}
+    o.ready = new Promise(function(r, e) {
+      ;(t = r), (n = e)
+    })
+    var a = null,
+      i = null
+    ;(o.resetModuleStdout = function() {
+      a = ''
+    }),
+      (o.resetModuleStderr = function() {
+        i = ''
+      }),
+      (o.print = function(r) {
+        console.log(r), (a += r + '\n')
+      }),
+      (o.printErr = function(r) {
+        console.error(r), (i += r + '\n')
+      }),
+      (o.getModuleStdout = function() {
+        return a
+      }),
+      (o.getModuleStderr = function() {
+        return i
+      })
+    var s,
+      u,
+      c,
+      f = Object.assign({}, o),
+      l = [],
+      d = './this.program',
+      h = (r, e) => {
+        throw e
+      },
+      m = 'object' == typeof window,
+      p = 'function' == typeof importScripts,
+      w =
+        'object' == typeof process &&
+        'object' == typeof process.versions &&
+        'string' == typeof process.versions.node,
+      v = ''
+    if (w) {
+      const { createRequire: r } = await import('module')
+      var E = r(import.meta.url),
+        y = E('fs'),
+        _ = E('path')
+      ;(v = p
+        ? _.dirname(v) + '/'
+        : E('url').fileURLToPath(new URL('./', import.meta.url))),
+        (s = (r, e) => (
+          (r = ar(r) ? new URL(r) : _.normalize(r)),
+          y.readFileSync(r, e ? void 0 : 'utf8')
+        )),
+        (c = r => {
+          var e = s(r, !0)
+          return e.buffer || (e = new Uint8Array(e)), e
+        }),
+        (u = (r, e, t) => {
+          ;(r = ar(r) ? new URL(r) : _.normalize(r)),
+            y.readFile(r, function(r, n) {
+              r ? t(r) : e(n.buffer)
+            })
+        }),
+        process.argv.length > 1 && (d = process.argv[1].replace(/\\/g, '/')),
+        (l = process.argv.slice(2)),
+        process.on('uncaughtException', function(r) {
+          if (!(r instanceof sr)) throw r
+        }),
+        process.on('unhandledRejection', function(r) {
+          throw r
+        }),
+        (h = (r, e) => {
+          if (X()) throw ((process.exitCode = r), e)
+          var t
+          ;(t = e) instanceof sr || b('exiting due to exception: ' + t),
+            process.exit(r)
+        }),
+        (o.inspect = function() {
+          return '[Emscripten Module object]'
+        })
+    } else
+      (m || p) &&
+        (p
+          ? (v = self.location.href)
+          : 'undefined' != typeof document &&
+            document.currentScript &&
+            (v = document.currentScript.src),
+        r && (v = r),
+        (v =
+          0 !== v.indexOf('blob:')
+            ? v.substr(0, v.replace(/[?#].*/, '').lastIndexOf('/') + 1)
+            : ''),
+        (s = r => {
+          var e = new XMLHttpRequest()
+          return e.open('GET', r, !1), e.send(null), e.responseText
+        }),
+        p &&
+          (c = r => {
+            var e = new XMLHttpRequest()
+            return (
+              e.open('GET', r, !1),
+              (e.responseType = 'arraybuffer'),
+              e.send(null),
+              new Uint8Array(e.response)
+            )
+          }),
+        (u = (r, e, t) => {
+          var n = new XMLHttpRequest()
+          n.open('GET', r, !0),
+            (n.responseType = 'arraybuffer'),
+            (n.onload = () => {
+              200 == n.status || (0 == n.status && n.response)
+                ? e(n.response)
+                : t()
+            }),
+            (n.onerror = t),
+            n.send(null)
+        }))
+    var g,
+      k = o.print || console.log.bind(console),
+      b = o.printErr || console.warn.bind(console)
+    Object.assign(o, f),
+      (f = null),
+      o.arguments && (l = o.arguments),
+      o.thisProgram && (d = o.thisProgram),
+      o.quit && (h = o.quit),
+      o.wasmBinary && (g = o.wasmBinary)
+    var S,
+      D = o.noExitRuntime || !0
+    'object' != typeof WebAssembly && nr('no native wasm support detected')
+    var N,
+      O = !1
+    function F(r, e) {
+      r || nr(e)
+    }
+    var P,
+      A,
+      M,
+      C,
+      T,
+      R,
+      L = 'undefined' != typeof TextDecoder ? new TextDecoder('utf8') : void 0
+    function x(r, e, t) {
+      for (var n = e + t, o = e; r[o] && !(o >= n); ) ++o
+      if (o - e > 16 && r.buffer && L) return L.decode(r.subarray(e, o))
+      for (var a = ''; e < o; ) {
+        var i = r[e++]
+        if (128 & i) {
+          var s = 63 & r[e++]
+          if (192 != (224 & i)) {
+            var u = 63 & r[e++]
+            if (
+              (i =
+                224 == (240 & i)
+                  ? ((15 & i) << 12) | (s << 6) | u
+                  : ((7 & i) << 18) | (s << 12) | (u << 6) | (63 & r[e++])) <
+              65536
+            )
+              a += String.fromCharCode(i)
+            else {
+              var c = i - 65536
+              a += String.fromCharCode(55296 | (c >> 10), 56320 | (1023 & c))
+            }
+          } else a += String.fromCharCode(((31 & i) << 6) | s)
+        } else a += String.fromCharCode(i)
+      }
+      return a
+    }
+    function j(r, e) {
+      return r ? x(M, r, e) : ''
+    }
+    function I(r, e, t, n) {
+      if (!(n > 0)) return 0
+      for (var o = t, a = t + n - 1, i = 0; i < r.length; ++i) {
+        var s = r.charCodeAt(i)
+        if (
+          (s >= 55296 &&
+            s <= 57343 &&
+            (s = (65536 + ((1023 & s) << 10)) | (1023 & r.charCodeAt(++i))),
+          s <= 127)
+        ) {
+          if (t >= a) break
+          e[t++] = s
+        } else if (s <= 2047) {
+          if (t + 1 >= a) break
+          ;(e[t++] = 192 | (s >> 6)), (e[t++] = 128 | (63 & s))
+        } else if (s <= 65535) {
+          if (t + 2 >= a) break
+          ;(e[t++] = 224 | (s >> 12)),
+            (e[t++] = 128 | ((s >> 6) & 63)),
+            (e[t++] = 128 | (63 & s))
+        } else {
+          if (t + 3 >= a) break
+          ;(e[t++] = 240 | (s >> 18)),
+            (e[t++] = 128 | ((s >> 12) & 63)),
+            (e[t++] = 128 | ((s >> 6) & 63)),
+            (e[t++] = 128 | (63 & s))
+        }
+      }
+      return (e[t] = 0), t - o
+    }
+    function z(r, e, t) {
+      return I(r, M, e, t)
+    }
+    function B(r) {
+      for (var e = 0, t = 0; t < r.length; ++t) {
+        var n = r.charCodeAt(t)
+        n <= 127
+          ? e++
+          : n <= 2047
+          ? (e += 2)
+          : n >= 55296 && n <= 57343
+          ? ((e += 4), ++t)
+          : (e += 3)
+      }
+      return e
+    }
+    function U(r) {
+      ;(P = r),
+        (o.HEAP8 = A = new Int8Array(r)),
+        (o.HEAP16 = C = new Int16Array(r)),
+        (o.HEAP32 = T = new Int32Array(r)),
+        (o.HEAPU8 = M = new Uint8Array(r)),
+        (o.HEAPU16 = new Uint16Array(r)),
+        (o.HEAPU32 = R = new Uint32Array(r)),
+        (o.HEAPF32 = new Float32Array(r)),
+        (o.HEAPF64 = new Float64Array(r))
+    }
+    o.INITIAL_MEMORY
+    var H,
+      Y = [],
+      W = [],
+      q = [],
+      G = []
+    function X() {
+      return D
+    }
+    var V,
+      K,
+      Q,
+      J,
+      $ = 0,
+      Z = null,
+      rr = null
+    function er(r) {
+      $++, o.monitorRunDependencies && o.monitorRunDependencies($)
+    }
+    function tr(r) {
+      if (
+        ($--,
+        o.monitorRunDependencies && o.monitorRunDependencies($),
+        0 == $ && (null !== Z && (clearInterval(Z), (Z = null)), rr))
+      ) {
+        var e = rr
+        ;(rr = null), e()
+      }
+    }
+    function nr(r) {
+      o.onAbort && o.onAbort(r),
+        b((r = 'Aborted(' + r + ')')),
+        (O = !0),
+        (N = 1),
+        (r += '. Build with -sASSERTIONS for more info.')
+      var e = new WebAssembly.RuntimeError(r)
+      throw (n(e), e)
+    }
+    function or(r) {
+      return r.startsWith('data:application/octet-stream;base64,')
+    }
+    function ar(r) {
+      return r.startsWith('file://')
+    }
+    function ir(r) {
+      try {
+        if (r == V && g) return new Uint8Array(g)
+        if (c) return c(r)
+        throw 'both async and sync fetching of the wasm failed'
+      } catch (r) {
+        nr(r)
+      }
+    }
+    function sr(r) {
+      ;(this.name = 'ExitStatus'),
+        (this.message = 'Program terminated with exit(' + r + ')'),
+        (this.status = r)
+    }
+    function ur(r) {
+      for (; r.length > 0; ) r.shift()(o)
+    }
+    o.locateFile
+      ? or((V = 'read-dicom-tags.wasm')) ||
+        ((K = V), (V = o.locateFile ? o.locateFile(K, v) : v + K))
+      : (V = new URL('read-dicom-tags.wasm', import.meta.url).href)
+    var cr = [],
+      fr = 0,
+      lr = 0,
+      dr = []
+    function hr(r) {
+      var e = dr[r]
+      return (
+        e || (r >= dr.length && (dr.length = r + 1), (dr[r] = e = H.get(r))), e
+      )
+    }
+    function mr(r) {
+      ;(this.excPtr = r),
+        (this.ptr = r - 24),
+        (this.set_type = function(r) {
+          R[(this.ptr + 4) >> 2] = r
+        }),
+        (this.get_type = function() {
+          return R[(this.ptr + 4) >> 2]
+        }),
+        (this.set_destructor = function(r) {
+          R[(this.ptr + 8) >> 2] = r
+        }),
+        (this.get_destructor = function() {
+          return R[(this.ptr + 8) >> 2]
+        }),
+        (this.set_refcount = function(r) {
+          T[this.ptr >> 2] = r
+        }),
+        (this.set_caught = function(r) {
+          ;(r = r ? 1 : 0), (A[(this.ptr + 12) >> 0] = r)
+        }),
+        (this.get_caught = function() {
+          return 0 != A[(this.ptr + 12) >> 0]
+        }),
+        (this.set_rethrown = function(r) {
+          ;(r = r ? 1 : 0), (A[(this.ptr + 13) >> 0] = r)
+        }),
+        (this.get_rethrown = function() {
+          return 0 != A[(this.ptr + 13) >> 0]
+        }),
+        (this.init = function(r, e) {
+          this.set_adjusted_ptr(0),
+            this.set_type(r),
+            this.set_destructor(e),
+            this.set_refcount(0),
+            this.set_caught(!1),
+            this.set_rethrown(!1)
+        }),
+        (this.add_ref = function() {
+          var r = T[this.ptr >> 2]
+          T[this.ptr >> 2] = r + 1
+        }),
+        (this.release_ref = function() {
+          var r = T[this.ptr >> 2]
+          return (T[this.ptr >> 2] = r - 1), 1 === r
+        }),
+        (this.set_adjusted_ptr = function(r) {
+          R[(this.ptr + 16) >> 2] = r
+        }),
+        (this.get_adjusted_ptr = function() {
+          return R[(this.ptr + 16) >> 2]
+        }),
+        (this.get_exception_ptr = function() {
+          if (ee(this.get_type())) return R[this.excPtr >> 2]
+          var r = this.get_adjusted_ptr()
+          return 0 !== r ? r : this.excPtr
+        })
+    }
+    var pr = {
+        isAbs: r => '/' === r.charAt(0),
+        splitPath: r =>
+          /^(\/?|)([\s\S]*?)((?:\.{1,2}|[^\/]+?|)(\.[^.\/]*|))(?:[\/]*)$/
+            .exec(r)
+            .slice(1),
+        normalizeArray: (r, e) => {
+          for (var t = 0, n = r.length - 1; n >= 0; n--) {
+            var o = r[n]
+            '.' === o
+              ? r.splice(n, 1)
+              : '..' === o
+              ? (r.splice(n, 1), t++)
+              : t && (r.splice(n, 1), t--)
+          }
+          if (e) for (; t; t--) r.unshift('..')
+          return r
+        },
+        normalize: r => {
+          var e = pr.isAbs(r),
+            t = '/' === r.substr(-1)
+          return (
+            (r = pr
+              .normalizeArray(
+                r.split('/').filter(r => !!r),
+                !e
+              )
+              .join('/')) ||
+              e ||
+              (r = '.'),
+            r && t && (r += '/'),
+            (e ? '/' : '') + r
+          )
+        },
+        dirname: r => {
+          var e = pr.splitPath(r),
+            t = e[0],
+            n = e[1]
+          return t || n ? (n && (n = n.substr(0, n.length - 1)), t + n) : '.'
+        },
+        basename: r => {
+          if ('/' === r) return '/'
+          var e = (r = (r = pr.normalize(r)).replace(/\/$/, '')).lastIndexOf(
+            '/'
+          )
+          return -1 === e ? r : r.substr(e + 1)
+        },
+        join: function() {
+          var r = Array.prototype.slice.call(arguments)
+          return pr.normalize(r.join('/'))
+        },
+        join2: (r, e) => pr.normalize(r + '/' + e),
+      },
+      wr = {
+        resolve: function() {
+          for (
+            var r = '', e = !1, t = arguments.length - 1;
+            t >= -1 && !e;
+            t--
+          ) {
+            var n = t >= 0 ? arguments[t] : br.cwd()
+            if ('string' != typeof n)
+              throw new TypeError('Arguments to path.resolve must be strings')
+            if (!n) return ''
+            ;(r = n + '/' + r), (e = pr.isAbs(n))
+          }
+          return (
+            (e ? '/' : '') +
+              (r = pr
+                .normalizeArray(
+                  r.split('/').filter(r => !!r),
+                  !e
+                )
+                .join('/')) || '.'
+          )
+        },
+        relative: (r, e) => {
+          function t(r) {
+            for (var e = 0; e < r.length && '' === r[e]; e++);
+            for (var t = r.length - 1; t >= 0 && '' === r[t]; t--);
+            return e > t ? [] : r.slice(e, t - e + 1)
+          }
+          ;(r = wr.resolve(r).substr(1)), (e = wr.resolve(e).substr(1))
+          for (
+            var n = t(r.split('/')),
+              o = t(e.split('/')),
+              a = Math.min(n.length, o.length),
+              i = a,
+              s = 0;
+            s < a;
+            s++
+          )
+            if (n[s] !== o[s]) {
+              i = s
+              break
+            }
+          var u = []
+          for (s = i; s < n.length; s++) u.push('..')
+          return (u = u.concat(o.slice(i))).join('/')
+        },
+      }
+    function vr(r, e, t) {
+      var n = t > 0 ? t : B(r) + 1,
+        o = new Array(n),
+        a = I(r, o, 0, o.length)
+      return e && (o.length = a), o
+    }
+    var Er = {
+      ttys: [],
+      init: function() {},
+      shutdown: function() {},
+      register: function(r, e) {
+        ;(Er.ttys[r] = { input: [], output: [], ops: e }),
+          br.registerDevice(r, Er.stream_ops)
+      },
+      stream_ops: {
+        open: function(r) {
+          var e = Er.ttys[r.node.rdev]
+          if (!e) throw new br.ErrnoError(43)
+          ;(r.tty = e), (r.seekable = !1)
+        },
+        close: function(r) {
+          r.tty.ops.fsync(r.tty)
+        },
+        fsync: function(r) {
+          r.tty.ops.fsync(r.tty)
+        },
+        read: function(r, e, t, n, o) {
+          if (!r.tty || !r.tty.ops.get_char) throw new br.ErrnoError(60)
+          for (var a = 0, i = 0; i < n; i++) {
+            var s
+            try {
+              s = r.tty.ops.get_char(r.tty)
+            } catch (r) {
+              throw new br.ErrnoError(29)
+            }
+            if (void 0 === s && 0 === a) throw new br.ErrnoError(6)
+            if (null == s) break
+            a++, (e[t + i] = s)
+          }
+          return a && (r.node.timestamp = Date.now()), a
+        },
+        write: function(r, e, t, n, o) {
+          if (!r.tty || !r.tty.ops.put_char) throw new br.ErrnoError(60)
+          try {
+            for (var a = 0; a < n; a++) r.tty.ops.put_char(r.tty, e[t + a])
+          } catch (r) {
+            throw new br.ErrnoError(29)
+          }
+          return n && (r.node.timestamp = Date.now()), a
+        },
+      },
+      default_tty_ops: {
+        get_char: function(r) {
+          if (!r.input.length) {
+            var e = null
+            if (w) {
+              var t = Buffer.alloc(256),
+                n = 0
+              try {
+                n = y.readSync(process.stdin.fd, t, 0, 256, -1)
+              } catch (r) {
+                if (!r.toString().includes('EOF')) throw r
+                n = 0
+              }
+              e = n > 0 ? t.slice(0, n).toString('utf-8') : null
+            } else
+              'undefined' != typeof window && 'function' == typeof window.prompt
+                ? null !== (e = window.prompt('Input: ')) && (e += '\n')
+                : 'function' == typeof readline &&
+                  null !== (e = readline()) &&
+                  (e += '\n')
+            if (!e) return null
+            r.input = vr(e, !0)
+          }
+          return r.input.shift()
+        },
+        put_char: function(r, e) {
+          null === e || 10 === e
+            ? (k(x(r.output, 0)), (r.output = []))
+            : 0 != e && r.output.push(e)
+        },
+        fsync: function(r) {
+          r.output &&
+            r.output.length > 0 &&
+            (k(x(r.output, 0)), (r.output = []))
+        },
+      },
+      default_tty1_ops: {
+        put_char: function(r, e) {
+          null === e || 10 === e
+            ? (b(x(r.output, 0)), (r.output = []))
+            : 0 != e && r.output.push(e)
+        },
+        fsync: function(r) {
+          r.output &&
+            r.output.length > 0 &&
+            (b(x(r.output, 0)), (r.output = []))
+        },
+      },
+    }
+    function yr(r) {
+      nr()
+    }
+    var _r = {
+        ops_table: null,
+        mount: function(r) {
+          return _r.createNode(null, '/', 16895, 0)
+        },
+        createNode: function(r, e, t, n) {
+          if (br.isBlkdev(t) || br.isFIFO(t)) throw new br.ErrnoError(63)
+          _r.ops_table ||
+            (_r.ops_table = {
+              dir: {
+                node: {
+                  getattr: _r.node_ops.getattr,
+                  setattr: _r.node_ops.setattr,
+                  lookup: _r.node_ops.lookup,
+                  mknod: _r.node_ops.mknod,
+                  rename: _r.node_ops.rename,
+                  unlink: _r.node_ops.unlink,
+                  rmdir: _r.node_ops.rmdir,
+                  readdir: _r.node_ops.readdir,
+                  symlink: _r.node_ops.symlink,
+                },
+                stream: { llseek: _r.stream_ops.llseek },
+              },
+              file: {
+                node: {
+                  getattr: _r.node_ops.getattr,
+                  setattr: _r.node_ops.setattr,
+                },
+                stream: {
+                  llseek: _r.stream_ops.llseek,
+                  read: _r.stream_ops.read,
+                  write: _r.stream_ops.write,
+                  allocate: _r.stream_ops.allocate,
+                  mmap: _r.stream_ops.mmap,
+                  msync: _r.stream_ops.msync,
+                },
+              },
+              link: {
+                node: {
+                  getattr: _r.node_ops.getattr,
+                  setattr: _r.node_ops.setattr,
+                  readlink: _r.node_ops.readlink,
+                },
+                stream: {},
+              },
+              chrdev: {
+                node: {
+                  getattr: _r.node_ops.getattr,
+                  setattr: _r.node_ops.setattr,
+                },
+                stream: br.chrdev_stream_ops,
+              },
+            })
+          var o = br.createNode(r, e, t, n)
+          return (
+            br.isDir(o.mode)
+              ? ((o.node_ops = _r.ops_table.dir.node),
+                (o.stream_ops = _r.ops_table.dir.stream),
+                (o.contents = {}))
+              : br.isFile(o.mode)
+              ? ((o.node_ops = _r.ops_table.file.node),
+                (o.stream_ops = _r.ops_table.file.stream),
+                (o.usedBytes = 0),
+                (o.contents = null))
+              : br.isLink(o.mode)
+              ? ((o.node_ops = _r.ops_table.link.node),
+                (o.stream_ops = _r.ops_table.link.stream))
+              : br.isChrdev(o.mode) &&
+                ((o.node_ops = _r.ops_table.chrdev.node),
+                (o.stream_ops = _r.ops_table.chrdev.stream)),
+            (o.timestamp = Date.now()),
+            r && ((r.contents[e] = o), (r.timestamp = o.timestamp)),
+            o
+          )
+        },
+        getFileDataAsTypedArray: function(r) {
+          return r.contents
+            ? r.contents.subarray
+              ? r.contents.subarray(0, r.usedBytes)
+              : new Uint8Array(r.contents)
+            : new Uint8Array(0)
+        },
+        expandFileStorage: function(r, e) {
+          var t = r.contents ? r.contents.length : 0
+          if (!(t >= e)) {
+            ;(e = Math.max(e, (t * (t < 1048576 ? 2 : 1.125)) >>> 0)),
+              0 != t && (e = Math.max(e, 256))
+            var n = r.contents
+            ;(r.contents = new Uint8Array(e)),
+              r.usedBytes > 0 && r.contents.set(n.subarray(0, r.usedBytes), 0)
+          }
+        },
+        resizeFileStorage: function(r, e) {
+          if (r.usedBytes != e)
+            if (0 == e) (r.contents = null), (r.usedBytes = 0)
+            else {
+              var t = r.contents
+              ;(r.contents = new Uint8Array(e)),
+                t && r.contents.set(t.subarray(0, Math.min(e, r.usedBytes))),
+                (r.usedBytes = e)
+            }
+        },
+        node_ops: {
+          getattr: function(r) {
+            var e = {}
+            return (
+              (e.dev = br.isChrdev(r.mode) ? r.id : 1),
+              (e.ino = r.id),
+              (e.mode = r.mode),
+              (e.nlink = 1),
+              (e.uid = 0),
+              (e.gid = 0),
+              (e.rdev = r.rdev),
+              br.isDir(r.mode)
+                ? (e.size = 4096)
+                : br.isFile(r.mode)
+                ? (e.size = r.usedBytes)
+                : br.isLink(r.mode)
+                ? (e.size = r.link.length)
+                : (e.size = 0),
+              (e.atime = new Date(r.timestamp)),
+              (e.mtime = new Date(r.timestamp)),
+              (e.ctime = new Date(r.timestamp)),
+              (e.blksize = 4096),
+              (e.blocks = Math.ceil(e.size / e.blksize)),
+              e
+            )
+          },
+          setattr: function(r, e) {
+            void 0 !== e.mode && (r.mode = e.mode),
+              void 0 !== e.timestamp && (r.timestamp = e.timestamp),
+              void 0 !== e.size && _r.resizeFileStorage(r, e.size)
+          },
+          lookup: function(r, e) {
+            throw br.genericErrors[44]
+          },
+          mknod: function(r, e, t, n) {
+            return _r.createNode(r, e, t, n)
+          },
+          rename: function(r, e, t) {
+            if (br.isDir(r.mode)) {
+              var n
+              try {
+                n = br.lookupNode(e, t)
+              } catch (r) {}
+              if (n) for (var o in n.contents) throw new br.ErrnoError(55)
+            }
+            delete r.parent.contents[r.name],
+              (r.parent.timestamp = Date.now()),
+              (r.name = t),
+              (e.contents[t] = r),
+              (e.timestamp = r.parent.timestamp),
+              (r.parent = e)
+          },
+          unlink: function(r, e) {
+            delete r.contents[e], (r.timestamp = Date.now())
+          },
+          rmdir: function(r, e) {
+            var t = br.lookupNode(r, e)
+            for (var n in t.contents) throw new br.ErrnoError(55)
+            delete r.contents[e], (r.timestamp = Date.now())
+          },
+          readdir: function(r) {
+            var e = ['.', '..']
+            for (var t in r.contents) r.contents.hasOwnProperty(t) && e.push(t)
+            return e
+          },
+          symlink: function(r, e, t) {
+            var n = _r.createNode(r, e, 41471, 0)
+            return (n.link = t), n
+          },
+          readlink: function(r) {
+            if (!br.isLink(r.mode)) throw new br.ErrnoError(28)
+            return r.link
+          },
+        },
+        stream_ops: {
+          read: function(r, e, t, n, o) {
+            var a = r.node.contents
+            if (o >= r.node.usedBytes) return 0
+            var i = Math.min(r.node.usedBytes - o, n)
+            if (i > 8 && a.subarray) e.set(a.subarray(o, o + i), t)
+            else for (var s = 0; s < i; s++) e[t + s] = a[o + s]
+            return i
+          },
+          write: function(r, e, t, n, o, a) {
+            if ((e.buffer === A.buffer && (a = !1), !n)) return 0
+            var i = r.node
+            if (
+              ((i.timestamp = Date.now()),
+              e.subarray && (!i.contents || i.contents.subarray))
+            ) {
+              if (a)
+                return (i.contents = e.subarray(t, t + n)), (i.usedBytes = n), n
+              if (0 === i.usedBytes && 0 === o)
+                return (i.contents = e.slice(t, t + n)), (i.usedBytes = n), n
+              if (o + n <= i.usedBytes)
+                return i.contents.set(e.subarray(t, t + n), o), n
+            }
+            if (
+              (_r.expandFileStorage(i, o + n),
+              i.contents.subarray && e.subarray)
+            )
+              i.contents.set(e.subarray(t, t + n), o)
+            else for (var s = 0; s < n; s++) i.contents[o + s] = e[t + s]
+            return (i.usedBytes = Math.max(i.usedBytes, o + n)), n
+          },
+          llseek: function(r, e, t) {
+            var n = e
+            if (
+              (1 === t
+                ? (n += r.position)
+                : 2 === t && br.isFile(r.node.mode) && (n += r.node.usedBytes),
+              n < 0)
+            )
+              throw new br.ErrnoError(28)
+            return n
+          },
+          allocate: function(r, e, t) {
+            _r.expandFileStorage(r.node, e + t),
+              (r.node.usedBytes = Math.max(r.node.usedBytes, e + t))
+          },
+          mmap: function(r, e, t, n, o) {
+            if (!br.isFile(r.node.mode)) throw new br.ErrnoError(43)
+            var a,
+              i,
+              s = r.node.contents
+            if (2 & o || s.buffer !== P) {
+              if (
+                ((t > 0 || t + e < s.length) &&
+                  (s = s.subarray
+                    ? s.subarray(t, t + e)
+                    : Array.prototype.slice.call(s, t, t + e)),
+                (i = !0),
+                !(a = yr()))
+              )
+                throw new br.ErrnoError(48)
+              A.set(s, a)
+            } else (i = !1), (a = s.byteOffset)
+            return { ptr: a, allocated: i }
+          },
+          msync: function(r, e, t, n, o) {
+            return _r.stream_ops.write(r, e, 0, n, t, !1), 0
+          },
+        },
+      },
+      gr = {},
+      kr = {
+        isWindows: !1,
+        staticInit: () => {
+          kr.isWindows = !!process.platform.match(/^win/)
+          var r = process.binding('constants')
+          r.fs && (r = r.fs),
+            (kr.flagsForNodeMap = {
+              1024: r.O_APPEND,
+              64: r.O_CREAT,
+              128: r.O_EXCL,
+              256: r.O_NOCTTY,
+              0: r.O_RDONLY,
+              2: r.O_RDWR,
+              4096: r.O_SYNC,
+              512: r.O_TRUNC,
+              1: r.O_WRONLY,
+              131072: r.O_NOFOLLOW,
+            })
+        },
+        convertNodeCode: r => {
+          var e = r.code
+          return gr[e]
+        },
+        mount: r => kr.createNode(null, '/', kr.getMode(r.opts.root), 0),
+        createNode: (r, e, t, n) => {
+          if (!br.isDir(t) && !br.isFile(t) && !br.isLink(t))
+            throw new br.ErrnoError(28)
+          var o = br.createNode(r, e, t)
+          return (o.node_ops = kr.node_ops), (o.stream_ops = kr.stream_ops), o
+        },
+        getMode: r => {
+          var e
+          try {
+            ;(e = y.lstatSync(r)),
+              kr.isWindows && (e.mode = e.mode | ((292 & e.mode) >> 2))
+          } catch (r) {
+            if (!r.code) throw r
+            throw new br.ErrnoError(kr.convertNodeCode(r))
+          }
+          return e.mode
+        },
+        realPath: r => {
+          for (var e = []; r.parent !== r; ) e.push(r.name), (r = r.parent)
+          return e.push(r.mount.opts.root), e.reverse(), pr.join.apply(null, e)
+        },
+        flagsForNode: r => {
+          ;(r &= -2097153),
+            (r &= -2049),
+            (r &= -32769),
+            (r &= -524289),
+            (r &= -65537)
+          var e = 0
+          for (var t in kr.flagsForNodeMap)
+            r & t && ((e |= kr.flagsForNodeMap[t]), (r ^= t))
+          if (r) throw new br.ErrnoError(28)
+          return e
+        },
+        node_ops: {
+          getattr: r => {
+            var e,
+              t = kr.realPath(r)
+            try {
+              e = y.lstatSync(t)
+            } catch (r) {
+              if (!r.code) throw r
+              throw new br.ErrnoError(kr.convertNodeCode(r))
+            }
+            return (
+              kr.isWindows && !e.blksize && (e.blksize = 4096),
+              kr.isWindows &&
+                !e.blocks &&
+                (e.blocks = ((e.size + e.blksize - 1) / e.blksize) | 0),
+              {
+                dev: e.dev,
+                ino: e.ino,
+                mode: e.mode,
+                nlink: e.nlink,
+                uid: e.uid,
+                gid: e.gid,
+                rdev: e.rdev,
+                size: e.size,
+                atime: e.atime,
+                mtime: e.mtime,
+                ctime: e.ctime,
+                blksize: e.blksize,
+                blocks: e.blocks,
+              }
+            )
+          },
+          setattr: (r, e) => {
+            var t = kr.realPath(r)
+            try {
+              if (
+                (void 0 !== e.mode &&
+                  (y.chmodSync(t, e.mode), (r.mode = e.mode)),
+                void 0 !== e.timestamp)
+              ) {
+                var n = new Date(e.timestamp)
+                y.utimesSync(t, n, n)
+              }
+              void 0 !== e.size && y.truncateSync(t, e.size)
+            } catch (r) {
+              if (!r.code) throw r
+              throw new br.ErrnoError(kr.convertNodeCode(r))
+            }
+          },
+          lookup: (r, e) => {
+            var t = pr.join2(kr.realPath(r), e),
+              n = kr.getMode(t)
+            return kr.createNode(r, e, n)
+          },
+          mknod: (r, e, t, n) => {
+            var o = kr.createNode(r, e, t, n),
+              a = kr.realPath(o)
+            try {
+              br.isDir(o.mode)
+                ? y.mkdirSync(a, o.mode)
+                : y.writeFileSync(a, '', { mode: o.mode })
+            } catch (r) {
+              if (!r.code) throw r
+              throw new br.ErrnoError(kr.convertNodeCode(r))
+            }
+            return o
+          },
+          rename: (r, e, t) => {
+            var n = kr.realPath(r),
+              o = pr.join2(kr.realPath(e), t)
+            try {
+              y.renameSync(n, o)
+            } catch (r) {
+              if (!r.code) throw r
+              throw new br.ErrnoError(kr.convertNodeCode(r))
+            }
+            r.name = t
+          },
+          unlink: (r, e) => {
+            var t = pr.join2(kr.realPath(r), e)
+            try {
+              y.unlinkSync(t)
+            } catch (r) {
+              if (!r.code) throw r
+              throw new br.ErrnoError(kr.convertNodeCode(r))
+            }
+          },
+          rmdir: (r, e) => {
+            var t = pr.join2(kr.realPath(r), e)
+            try {
+              y.rmdirSync(t)
+            } catch (r) {
+              if (!r.code) throw r
+              throw new br.ErrnoError(kr.convertNodeCode(r))
+            }
+          },
+          readdir: r => {
+            var e = kr.realPath(r)
+            try {
+              return y.readdirSync(e)
+            } catch (r) {
+              if (!r.code) throw r
+              throw new br.ErrnoError(kr.convertNodeCode(r))
+            }
+          },
+          symlink: (r, e, t) => {
+            var n = pr.join2(kr.realPath(r), e)
+            try {
+              y.symlinkSync(t, n)
+            } catch (r) {
+              if (!r.code) throw r
+              throw new br.ErrnoError(kr.convertNodeCode(r))
+            }
+          },
+          readlink: r => {
+            var e = kr.realPath(r)
+            try {
+              return (
+                (e = y.readlinkSync(e)),
+                (e = _.relative(_.resolve(r.mount.opts.root), e))
+              )
+            } catch (r) {
+              if (!r.code) throw r
+              if ('UNKNOWN' === r.code) throw new br.ErrnoError(28)
+              throw new br.ErrnoError(kr.convertNodeCode(r))
+            }
+          },
+        },
+        stream_ops: {
+          open: r => {
+            var e = kr.realPath(r.node)
+            try {
+              br.isFile(r.node.mode) &&
+                (r.nfd = y.openSync(e, kr.flagsForNode(r.flags)))
+            } catch (r) {
+              if (!r.code) throw r
+              throw new br.ErrnoError(kr.convertNodeCode(r))
+            }
+          },
+          close: r => {
+            try {
+              br.isFile(r.node.mode) && r.nfd && y.closeSync(r.nfd)
+            } catch (r) {
+              if (!r.code) throw r
+              throw new br.ErrnoError(kr.convertNodeCode(r))
+            }
+          },
+          read: (r, e, t, n, o) => {
+            if (0 === n) return 0
+            try {
+              return y.readSync(r.nfd, Buffer.from(e.buffer), t, n, o)
+            } catch (r) {
+              throw new br.ErrnoError(kr.convertNodeCode(r))
+            }
+          },
+          write: (r, e, t, n, o) => {
+            try {
+              return y.writeSync(r.nfd, Buffer.from(e.buffer), t, n, o)
+            } catch (r) {
+              throw new br.ErrnoError(kr.convertNodeCode(r))
+            }
+          },
+          llseek: (r, e, t) => {
+            var n = e
+            if (1 === t) n += r.position
+            else if (2 === t && br.isFile(r.node.mode))
+              try {
+                n += y.fstatSync(r.nfd).size
+              } catch (r) {
+                throw new br.ErrnoError(kr.convertNodeCode(r))
+              }
+            if (n < 0) throw new br.ErrnoError(28)
+            return n
+          },
+          mmap: (r, e, t, n, o) => {
+            if (!br.isFile(r.node.mode)) throw new br.ErrnoError(43)
+            var a = yr()
+            return kr.stream_ops.read(r, A, a, e, t), { ptr: a, allocated: !0 }
+          },
+          msync: (r, e, t, n, o) => (kr.stream_ops.write(r, e, 0, n, t, !1), 0),
+        },
+      },
+      br = {
+        root: null,
+        mounts: [],
+        devices: {},
+        streams: [],
+        nextInode: 1,
+        nameTable: null,
+        currentPath: '/',
+        initialized: !1,
+        ignorePermissions: !0,
+        ErrnoError: null,
+        genericErrors: {},
+        filesystems: null,
+        syncFSRequests: 0,
+        lookupPath: (r, e = {}) => {
+          if (!(r = wr.resolve(r))) return { path: '', node: null }
+          if (
+            (e = Object.assign({ follow_mount: !0, recurse_count: 0 }, e))
+              .recurse_count > 8
+          )
+            throw new br.ErrnoError(32)
+          for (
+            var t = r.split('/').filter(r => !!r), n = br.root, o = '/', a = 0;
+            a < t.length;
+            a++
+          ) {
+            var i = a === t.length - 1
+            if (i && e.parent) break
+            if (
+              ((n = br.lookupNode(n, t[a])),
+              (o = pr.join2(o, t[a])),
+              br.isMountpoint(n) &&
+                (!i || (i && e.follow_mount)) &&
+                (n = n.mounted.root),
+              !i || e.follow)
+            )
+              for (var s = 0; br.isLink(n.mode); ) {
+                var u = br.readlink(o)
+                if (
+                  ((o = wr.resolve(pr.dirname(o), u)),
+                  (n = br.lookupPath(o, { recurse_count: e.recurse_count + 1 })
+                    .node),
+                  s++ > 40)
+                )
+                  throw new br.ErrnoError(32)
+              }
+          }
+          return { path: o, node: n }
+        },
+        getPath: r => {
+          for (var e; ; ) {
+            if (br.isRoot(r)) {
+              var t = r.mount.mountpoint
+              return e ? ('/' !== t[t.length - 1] ? t + '/' + e : t + e) : t
+            }
+            ;(e = e ? r.name + '/' + e : r.name), (r = r.parent)
+          }
+        },
+        hashName: (r, e) => {
+          for (var t = 0, n = 0; n < e.length; n++)
+            t = ((t << 5) - t + e.charCodeAt(n)) | 0
+          return ((r + t) >>> 0) % br.nameTable.length
+        },
+        hashAddNode: r => {
+          var e = br.hashName(r.parent.id, r.name)
+          ;(r.name_next = br.nameTable[e]), (br.nameTable[e] = r)
+        },
+        hashRemoveNode: r => {
+          var e = br.hashName(r.parent.id, r.name)
+          if (br.nameTable[e] === r) br.nameTable[e] = r.name_next
+          else
+            for (var t = br.nameTable[e]; t; ) {
+              if (t.name_next === r) {
+                t.name_next = r.name_next
+                break
+              }
+              t = t.name_next
+            }
+        },
+        lookupNode: (r, e) => {
+          var t = br.mayLookup(r)
+          if (t) throw new br.ErrnoError(t, r)
+          for (
+            var n = br.hashName(r.id, e), o = br.nameTable[n];
+            o;
+            o = o.name_next
+          ) {
+            var a = o.name
+            if (o.parent.id === r.id && a === e) return o
+          }
+          return br.lookup(r, e)
+        },
+        createNode: (r, e, t, n) => {
+          var o = new br.FSNode(r, e, t, n)
+          return br.hashAddNode(o), o
+        },
+        destroyNode: r => {
+          br.hashRemoveNode(r)
+        },
+        isRoot: r => r === r.parent,
+        isMountpoint: r => !!r.mounted,
+        isFile: r => 32768 == (61440 & r),
+        isDir: r => 16384 == (61440 & r),
+        isLink: r => 40960 == (61440 & r),
+        isChrdev: r => 8192 == (61440 & r),
+        isBlkdev: r => 24576 == (61440 & r),
+        isFIFO: r => 4096 == (61440 & r),
+        isSocket: r => 49152 == (49152 & r),
+        flagModes: { r: 0, 'r+': 2, w: 577, 'w+': 578, a: 1089, 'a+': 1090 },
+        modeStringToFlags: r => {
+          var e = br.flagModes[r]
+          if (void 0 === e) throw new Error('Unknown file open mode: ' + r)
+          return e
+        },
+        flagsToPermissionString: r => {
+          var e = ['r', 'w', 'rw'][3 & r]
+          return 512 & r && (e += 'w'), e
+        },
+        nodePermissions: (r, e) =>
+          br.ignorePermissions ||
+          ((!e.includes('r') || 292 & r.mode) &&
+            (!e.includes('w') || 146 & r.mode) &&
+            (!e.includes('x') || 73 & r.mode))
+            ? 0
+            : 2,
+        mayLookup: r =>
+          br.nodePermissions(r, 'x') || (r.node_ops.lookup ? 0 : 2),
+        mayCreate: (r, e) => {
+          try {
+            return br.lookupNode(r, e), 20
+          } catch (r) {}
+          return br.nodePermissions(r, 'wx')
+        },
+        mayDelete: (r, e, t) => {
+          var n
+          try {
+            n = br.lookupNode(r, e)
+          } catch (r) {
+            return r.errno
+          }
+          var o = br.nodePermissions(r, 'wx')
+          if (o) return o
+          if (t) {
+            if (!br.isDir(n.mode)) return 54
+            if (br.isRoot(n) || br.getPath(n) === br.cwd()) return 10
+          } else if (br.isDir(n.mode)) return 31
+          return 0
+        },
+        mayOpen: (r, e) =>
+          r
+            ? br.isLink(r.mode)
+              ? 32
+              : br.isDir(r.mode) &&
+                ('r' !== br.flagsToPermissionString(e) || 512 & e)
+              ? 31
+              : br.nodePermissions(r, br.flagsToPermissionString(e))
+            : 44,
+        MAX_OPEN_FDS: 4096,
+        nextfd: (r = 0, e = br.MAX_OPEN_FDS) => {
+          for (var t = r; t <= e; t++) if (!br.streams[t]) return t
+          throw new br.ErrnoError(33)
+        },
+        getStream: r => br.streams[r],
+        createStream: (r, e, t) => {
+          br.FSStream ||
+            ((br.FSStream = function() {
+              this.shared = {}
+            }),
+            (br.FSStream.prototype = {}),
+            Object.defineProperties(br.FSStream.prototype, {
+              object: {
+                get: function() {
+                  return this.node
+                },
+                set: function(r) {
+                  this.node = r
+                },
+              },
+              isRead: {
+                get: function() {
+                  return 1 != (2097155 & this.flags)
+                },
+              },
+              isWrite: {
+                get: function() {
+                  return 0 != (2097155 & this.flags)
+                },
+              },
+              isAppend: {
+                get: function() {
+                  return 1024 & this.flags
+                },
+              },
+              flags: {
+                get: function() {
+                  return this.shared.flags
+                },
+                set: function(r) {
+                  this.shared.flags = r
+                },
+              },
+              position: {
+                get: function() {
+                  return this.shared.position
+                },
+                set: function(r) {
+                  this.shared.position = r
+                },
+              },
+            })),
+            (r = Object.assign(new br.FSStream(), r))
+          var n = br.nextfd(e, t)
+          return (r.fd = n), (br.streams[n] = r), r
+        },
+        closeStream: r => {
+          br.streams[r] = null
+        },
+        chrdev_stream_ops: {
+          open: r => {
+            var e = br.getDevice(r.node.rdev)
+            ;(r.stream_ops = e.stream_ops),
+              r.stream_ops.open && r.stream_ops.open(r)
+          },
+          llseek: () => {
+            throw new br.ErrnoError(70)
+          },
+        },
+        major: r => r >> 8,
+        minor: r => 255 & r,
+        makedev: (r, e) => (r << 8) | e,
+        registerDevice: (r, e) => {
+          br.devices[r] = { stream_ops: e }
+        },
+        getDevice: r => br.devices[r],
+        getMounts: r => {
+          for (var e = [], t = [r]; t.length; ) {
+            var n = t.pop()
+            e.push(n), t.push.apply(t, n.mounts)
+          }
+          return e
+        },
+        syncfs: (r, e) => {
+          'function' == typeof r && ((e = r), (r = !1)),
+            br.syncFSRequests++,
+            br.syncFSRequests > 1 &&
+              b(
+                'warning: ' +
+                  br.syncFSRequests +
+                  ' FS.syncfs operations in flight at once, probably just doing extra work'
+              )
+          var t = br.getMounts(br.root.mount),
+            n = 0
+          function o(r) {
+            return br.syncFSRequests--, e(r)
+          }
+          function a(r) {
+            if (r) return a.errored ? void 0 : ((a.errored = !0), o(r))
+            ++n >= t.length && o(null)
+          }
+          t.forEach(e => {
+            if (!e.type.syncfs) return a(null)
+            e.type.syncfs(e, r, a)
+          })
+        },
+        mount: (r, e, t) => {
+          var n,
+            o = '/' === t,
+            a = !t
+          if (o && br.root) throw new br.ErrnoError(10)
+          if (!o && !a) {
+            var i = br.lookupPath(t, { follow_mount: !1 })
+            if (((t = i.path), (n = i.node), br.isMountpoint(n)))
+              throw new br.ErrnoError(10)
+            if (!br.isDir(n.mode)) throw new br.ErrnoError(54)
+          }
+          var s = { type: r, opts: e, mountpoint: t, mounts: [] },
+            u = r.mount(s)
+          return (
+            (u.mount = s),
+            (s.root = u),
+            o
+              ? (br.root = u)
+              : n && ((n.mounted = s), n.mount && n.mount.mounts.push(s)),
+            u
+          )
+        },
+        unmount: r => {
+          var e = br.lookupPath(r, { follow_mount: !1 })
+          if (!br.isMountpoint(e.node)) throw new br.ErrnoError(28)
+          var t = e.node,
+            n = t.mounted,
+            o = br.getMounts(n)
+          Object.keys(br.nameTable).forEach(r => {
+            for (var e = br.nameTable[r]; e; ) {
+              var t = e.name_next
+              o.includes(e.mount) && br.destroyNode(e), (e = t)
+            }
+          }),
+            (t.mounted = null)
+          var a = t.mount.mounts.indexOf(n)
+          t.mount.mounts.splice(a, 1)
+        },
+        lookup: (r, e) => r.node_ops.lookup(r, e),
+        mknod: (r, e, t) => {
+          var n = br.lookupPath(r, { parent: !0 }).node,
+            o = pr.basename(r)
+          if (!o || '.' === o || '..' === o) throw new br.ErrnoError(28)
+          var a = br.mayCreate(n, o)
+          if (a) throw new br.ErrnoError(a)
+          if (!n.node_ops.mknod) throw new br.ErrnoError(63)
+          return n.node_ops.mknod(n, o, e, t)
+        },
+        create: (r, e) => (
+          (e = void 0 !== e ? e : 438),
+          (e &= 4095),
+          (e |= 32768),
+          br.mknod(r, e, 0)
+        ),
+        mkdir: (r, e) => (
+          (e = void 0 !== e ? e : 511),
+          (e &= 1023),
+          (e |= 16384),
+          br.mknod(r, e, 0)
+        ),
+        mkdirTree: (r, e) => {
+          for (var t = r.split('/'), n = '', o = 0; o < t.length; ++o)
+            if (t[o]) {
+              n += '/' + t[o]
+              try {
+                br.mkdir(n, e)
+              } catch (r) {
+                if (20 != r.errno) throw r
+              }
+            }
+        },
+        mkdev: (r, e, t) => (
+          void 0 === t && ((t = e), (e = 438)), (e |= 8192), br.mknod(r, e, t)
+        ),
+        symlink: (r, e) => {
+          if (!wr.resolve(r)) throw new br.ErrnoError(44)
+          var t = br.lookupPath(e, { parent: !0 }).node
+          if (!t) throw new br.ErrnoError(44)
+          var n = pr.basename(e),
+            o = br.mayCreate(t, n)
+          if (o) throw new br.ErrnoError(o)
+          if (!t.node_ops.symlink) throw new br.ErrnoError(63)
+          return t.node_ops.symlink(t, n, r)
+        },
+        rename: (r, e) => {
+          var t,
+            n,
+            o = pr.dirname(r),
+            a = pr.dirname(e),
+            i = pr.basename(r),
+            s = pr.basename(e)
+          if (
+            ((t = br.lookupPath(r, { parent: !0 }).node),
+            (n = br.lookupPath(e, { parent: !0 }).node),
+            !t || !n)
+          )
+            throw new br.ErrnoError(44)
+          if (t.mount !== n.mount) throw new br.ErrnoError(75)
+          var u,
+            c = br.lookupNode(t, i),
+            f = wr.relative(r, a)
+          if ('.' !== f.charAt(0)) throw new br.ErrnoError(28)
+          if ('.' !== (f = wr.relative(e, o)).charAt(0))
+            throw new br.ErrnoError(55)
+          try {
+            u = br.lookupNode(n, s)
+          } catch (r) {}
+          if (c !== u) {
+            var l = br.isDir(c.mode),
+              d = br.mayDelete(t, i, l)
+            if (d) throw new br.ErrnoError(d)
+            if ((d = u ? br.mayDelete(n, s, l) : br.mayCreate(n, s)))
+              throw new br.ErrnoError(d)
+            if (!t.node_ops.rename) throw new br.ErrnoError(63)
+            if (br.isMountpoint(c) || (u && br.isMountpoint(u)))
+              throw new br.ErrnoError(10)
+            if (n !== t && (d = br.nodePermissions(t, 'w')))
+              throw new br.ErrnoError(d)
+            br.hashRemoveNode(c)
+            try {
+              t.node_ops.rename(c, n, s)
+            } catch (r) {
+              throw r
+            } finally {
+              br.hashAddNode(c)
+            }
+          }
+        },
+        rmdir: r => {
+          var e = br.lookupPath(r, { parent: !0 }).node,
+            t = pr.basename(r),
+            n = br.lookupNode(e, t),
+            o = br.mayDelete(e, t, !0)
+          if (o) throw new br.ErrnoError(o)
+          if (!e.node_ops.rmdir) throw new br.ErrnoError(63)
+          if (br.isMountpoint(n)) throw new br.ErrnoError(10)
+          e.node_ops.rmdir(e, t), br.destroyNode(n)
+        },
+        readdir: r => {
+          var e = br.lookupPath(r, { follow: !0 }).node
+          if (!e.node_ops.readdir) throw new br.ErrnoError(54)
+          return e.node_ops.readdir(e)
+        },
+        unlink: r => {
+          var e = br.lookupPath(r, { parent: !0 }).node
+          if (!e) throw new br.ErrnoError(44)
+          var t = pr.basename(r),
+            n = br.lookupNode(e, t),
+            o = br.mayDelete(e, t, !1)
+          if (o) throw new br.ErrnoError(o)
+          if (!e.node_ops.unlink) throw new br.ErrnoError(63)
+          if (br.isMountpoint(n)) throw new br.ErrnoError(10)
+          e.node_ops.unlink(e, t), br.destroyNode(n)
+        },
+        readlink: r => {
+          var e = br.lookupPath(r).node
+          if (!e) throw new br.ErrnoError(44)
+          if (!e.node_ops.readlink) throw new br.ErrnoError(28)
+          return wr.resolve(br.getPath(e.parent), e.node_ops.readlink(e))
+        },
+        stat: (r, e) => {
+          var t = br.lookupPath(r, { follow: !e }).node
+          if (!t) throw new br.ErrnoError(44)
+          if (!t.node_ops.getattr) throw new br.ErrnoError(63)
+          return t.node_ops.getattr(t)
+        },
+        lstat: r => br.stat(r, !0),
+        chmod: (r, e, t) => {
+          var n
+          if (
+            !(n =
+              'string' == typeof r ? br.lookupPath(r, { follow: !t }).node : r)
+              .node_ops.setattr
+          )
+            throw new br.ErrnoError(63)
+          n.node_ops.setattr(n, {
+            mode: (4095 & e) | (-4096 & n.mode),
+            timestamp: Date.now(),
+          })
+        },
+        lchmod: (r, e) => {
+          br.chmod(r, e, !0)
+        },
+        fchmod: (r, e) => {
+          var t = br.getStream(r)
+          if (!t) throw new br.ErrnoError(8)
+          br.chmod(t.node, e)
+        },
+        chown: (r, e, t, n) => {
+          var o
+          if (
+            !(o =
+              'string' == typeof r ? br.lookupPath(r, { follow: !n }).node : r)
+              .node_ops.setattr
+          )
+            throw new br.ErrnoError(63)
+          o.node_ops.setattr(o, { timestamp: Date.now() })
+        },
+        lchown: (r, e, t) => {
+          br.chown(r, e, t, !0)
+        },
+        fchown: (r, e, t) => {
+          var n = br.getStream(r)
+          if (!n) throw new br.ErrnoError(8)
+          br.chown(n.node, e, t)
+        },
+        truncate: (r, e) => {
+          if (e < 0) throw new br.ErrnoError(28)
+          var t
+          if (
+            !(t =
+              'string' == typeof r ? br.lookupPath(r, { follow: !0 }).node : r)
+              .node_ops.setattr
+          )
+            throw new br.ErrnoError(63)
+          if (br.isDir(t.mode)) throw new br.ErrnoError(31)
+          if (!br.isFile(t.mode)) throw new br.ErrnoError(28)
+          var n = br.nodePermissions(t, 'w')
+          if (n) throw new br.ErrnoError(n)
+          t.node_ops.setattr(t, { size: e, timestamp: Date.now() })
+        },
+        ftruncate: (r, e) => {
+          var t = br.getStream(r)
+          if (!t) throw new br.ErrnoError(8)
+          if (0 == (2097155 & t.flags)) throw new br.ErrnoError(28)
+          br.truncate(t.node, e)
+        },
+        utime: (r, e, t) => {
+          var n = br.lookupPath(r, { follow: !0 }).node
+          n.node_ops.setattr(n, { timestamp: Math.max(e, t) })
+        },
+        open: (r, e, t) => {
+          if ('' === r) throw new br.ErrnoError(44)
+          var n
+          if (
+            ((t = void 0 === t ? 438 : t),
+            (t =
+              64 & (e = 'string' == typeof e ? br.modeStringToFlags(e) : e)
+                ? (4095 & t) | 32768
+                : 0),
+            'object' == typeof r)
+          )
+            n = r
+          else {
+            r = pr.normalize(r)
+            try {
+              n = br.lookupPath(r, { follow: !(131072 & e) }).node
+            } catch (r) {}
+          }
+          var a = !1
+          if (64 & e)
+            if (n) {
+              if (128 & e) throw new br.ErrnoError(20)
+            } else (n = br.mknod(r, t, 0)), (a = !0)
+          if (!n) throw new br.ErrnoError(44)
+          if (
+            (br.isChrdev(n.mode) && (e &= -513), 65536 & e && !br.isDir(n.mode))
+          )
+            throw new br.ErrnoError(54)
+          if (!a) {
+            var i = br.mayOpen(n, e)
+            if (i) throw new br.ErrnoError(i)
+          }
+          512 & e && !a && br.truncate(n, 0), (e &= -131713)
+          var s = br.createStream({
+            node: n,
+            path: br.getPath(n),
+            flags: e,
+            seekable: !0,
+            position: 0,
+            stream_ops: n.stream_ops,
+            ungotten: [],
+            error: !1,
+          })
+          return (
+            s.stream_ops.open && s.stream_ops.open(s),
+            !o.logReadFiles ||
+              1 & e ||
+              (br.readFiles || (br.readFiles = {}),
+              r in br.readFiles || (br.readFiles[r] = 1)),
+            s
+          )
+        },
+        close: r => {
+          if (br.isClosed(r)) throw new br.ErrnoError(8)
+          r.getdents && (r.getdents = null)
+          try {
+            r.stream_ops.close && r.stream_ops.close(r)
+          } catch (r) {
+            throw r
+          } finally {
+            br.closeStream(r.fd)
+          }
+          r.fd = null
+        },
+        isClosed: r => null === r.fd,
+        llseek: (r, e, t) => {
+          if (br.isClosed(r)) throw new br.ErrnoError(8)
+          if (!r.seekable || !r.stream_ops.llseek) throw new br.ErrnoError(70)
+          if (0 != t && 1 != t && 2 != t) throw new br.ErrnoError(28)
+          return (
+            (r.position = r.stream_ops.llseek(r, e, t)),
+            (r.ungotten = []),
+            r.position
+          )
+        },
+        read: (r, e, t, n, o) => {
+          if (n < 0 || o < 0) throw new br.ErrnoError(28)
+          if (br.isClosed(r)) throw new br.ErrnoError(8)
+          if (1 == (2097155 & r.flags)) throw new br.ErrnoError(8)
+          if (br.isDir(r.node.mode)) throw new br.ErrnoError(31)
+          if (!r.stream_ops.read) throw new br.ErrnoError(28)
+          var a = void 0 !== o
+          if (a) {
+            if (!r.seekable) throw new br.ErrnoError(70)
+          } else o = r.position
+          var i = r.stream_ops.read(r, e, t, n, o)
+          return a || (r.position += i), i
+        },
+        write: (r, e, t, n, o, a) => {
+          if (n < 0 || o < 0) throw new br.ErrnoError(28)
+          if (br.isClosed(r)) throw new br.ErrnoError(8)
+          if (0 == (2097155 & r.flags)) throw new br.ErrnoError(8)
+          if (br.isDir(r.node.mode)) throw new br.ErrnoError(31)
+          if (!r.stream_ops.write) throw new br.ErrnoError(28)
+          r.seekable && 1024 & r.flags && br.llseek(r, 0, 2)
+          var i = void 0 !== o
+          if (i) {
+            if (!r.seekable) throw new br.ErrnoError(70)
+          } else o = r.position
+          var s = r.stream_ops.write(r, e, t, n, o, a)
+          return i || (r.position += s), s
+        },
+        allocate: (r, e, t) => {
+          if (br.isClosed(r)) throw new br.ErrnoError(8)
+          if (e < 0 || t <= 0) throw new br.ErrnoError(28)
+          if (0 == (2097155 & r.flags)) throw new br.ErrnoError(8)
+          if (!br.isFile(r.node.mode) && !br.isDir(r.node.mode))
+            throw new br.ErrnoError(43)
+          if (!r.stream_ops.allocate) throw new br.ErrnoError(138)
+          r.stream_ops.allocate(r, e, t)
+        },
+        mmap: (r, e, t, n, o) => {
+          if (0 != (2 & n) && 0 == (2 & o) && 2 != (2097155 & r.flags))
+            throw new br.ErrnoError(2)
+          if (1 == (2097155 & r.flags)) throw new br.ErrnoError(2)
+          if (!r.stream_ops.mmap) throw new br.ErrnoError(43)
+          return r.stream_ops.mmap(r, e, t, n, o)
+        },
+        msync: (r, e, t, n, o) =>
+          r.stream_ops.msync ? r.stream_ops.msync(r, e, t, n, o) : 0,
+        munmap: r => 0,
+        ioctl: (r, e, t) => {
+          if (!r.stream_ops.ioctl) throw new br.ErrnoError(59)
+          return r.stream_ops.ioctl(r, e, t)
+        },
+        readFile: (r, e = {}) => {
+          if (
+            ((e.flags = e.flags || 0),
+            (e.encoding = e.encoding || 'binary'),
+            'utf8' !== e.encoding && 'binary' !== e.encoding)
+          )
+            throw new Error('Invalid encoding type "' + e.encoding + '"')
+          var t,
+            n = br.open(r, e.flags),
+            o = br.stat(r).size,
+            a = new Uint8Array(o)
+          return (
+            br.read(n, a, 0, o, 0),
+            'utf8' === e.encoding
+              ? (t = x(a, 0))
+              : 'binary' === e.encoding && (t = a),
+            br.close(n),
+            t
+          )
+        },
+        writeFile: (r, e, t = {}) => {
+          t.flags = t.flags || 577
+          var n = br.open(r, t.flags, t.mode)
+          if ('string' == typeof e) {
+            var o = new Uint8Array(B(e) + 1),
+              a = I(e, o, 0, o.length)
+            br.write(n, o, 0, a, void 0, t.canOwn)
+          } else {
+            if (!ArrayBuffer.isView(e)) throw new Error('Unsupported data type')
+            br.write(n, e, 0, e.byteLength, void 0, t.canOwn)
+          }
+          br.close(n)
+        },
+        cwd: () => br.currentPath,
+        chdir: r => {
+          var e = br.lookupPath(r, { follow: !0 })
+          if (null === e.node) throw new br.ErrnoError(44)
+          if (!br.isDir(e.node.mode)) throw new br.ErrnoError(54)
+          var t = br.nodePermissions(e.node, 'x')
+          if (t) throw new br.ErrnoError(t)
+          br.currentPath = e.path
+        },
+        createDefaultDirectories: () => {
+          br.mkdir('/tmp'), br.mkdir('/home'), br.mkdir('/home/web_user')
+        },
+        createDefaultDevices: () => {
+          br.mkdir('/dev'),
+            br.registerDevice(br.makedev(1, 3), {
+              read: () => 0,
+              write: (r, e, t, n, o) => n,
+            }),
+            br.mkdev('/dev/null', br.makedev(1, 3)),
+            Er.register(br.makedev(5, 0), Er.default_tty_ops),
+            Er.register(br.makedev(6, 0), Er.default_tty1_ops),
+            br.mkdev('/dev/tty', br.makedev(5, 0)),
+            br.mkdev('/dev/tty1', br.makedev(6, 0))
+          var r = (function() {
+            if (
+              'object' == typeof crypto &&
+              'function' == typeof crypto.getRandomValues
+            ) {
+              var r = new Uint8Array(1)
+              return () => (crypto.getRandomValues(r), r[0])
+            }
+            if (w)
+              try {
+                var e = E('crypto')
+                return () => e.randomBytes(1)[0]
+              } catch (r) {}
+            return () => nr('randomDevice')
+          })()
+          br.createDevice('/dev', 'random', r),
+            br.createDevice('/dev', 'urandom', r),
+            br.mkdir('/dev/shm'),
+            br.mkdir('/dev/shm/tmp')
+        },
+        createSpecialDirectories: () => {
+          br.mkdir('/proc')
+          var r = br.mkdir('/proc/self')
+          br.mkdir('/proc/self/fd'),
+            br.mount(
+              {
+                mount: () => {
+                  var e = br.createNode(r, 'fd', 16895, 73)
+                  return (
+                    (e.node_ops = {
+                      lookup: (r, e) => {
+                        var t = +e,
+                          n = br.getStream(t)
+                        if (!n) throw new br.ErrnoError(8)
+                        var o = {
+                          parent: null,
+                          mount: { mountpoint: 'fake' },
+                          node_ops: { readlink: () => n.path },
+                        }
+                        return (o.parent = o), o
+                      },
+                    }),
+                    e
+                  )
+                },
+              },
+              {},
+              '/proc/self/fd'
+            )
+        },
+        createStandardStreams: () => {
+          o.stdin
+            ? br.createDevice('/dev', 'stdin', o.stdin)
+            : br.symlink('/dev/tty', '/dev/stdin'),
+            o.stdout
+              ? br.createDevice('/dev', 'stdout', null, o.stdout)
+              : br.symlink('/dev/tty', '/dev/stdout'),
+            o.stderr
+              ? br.createDevice('/dev', 'stderr', null, o.stderr)
+              : br.symlink('/dev/tty1', '/dev/stderr'),
+            br.open('/dev/stdin', 0),
+            br.open('/dev/stdout', 1),
+            br.open('/dev/stderr', 1)
+        },
+        ensureErrnoError: () => {
+          br.ErrnoError ||
+            ((br.ErrnoError = function(r, e) {
+              ;(this.node = e),
+                (this.setErrno = function(r) {
+                  this.errno = r
+                }),
+                this.setErrno(r),
+                (this.message = 'FS error')
+            }),
+            (br.ErrnoError.prototype = new Error()),
+            (br.ErrnoError.prototype.constructor = br.ErrnoError),
+            [44].forEach(r => {
+              ;(br.genericErrors[r] = new br.ErrnoError(r)),
+                (br.genericErrors[r].stack = '<generic error, no stack>')
+            }))
+        },
+        staticInit: () => {
+          br.ensureErrnoError(),
+            (br.nameTable = new Array(4096)),
+            br.mount(_r, {}, '/'),
+            br.createDefaultDirectories(),
+            br.createDefaultDevices(),
+            br.createSpecialDirectories(),
+            (br.filesystems = { MEMFS: _r, NODEFS: kr })
+        },
+        init: (r, e, t) => {
+          ;(br.init.initialized = !0),
+            br.ensureErrnoError(),
+            (o.stdin = r || o.stdin),
+            (o.stdout = e || o.stdout),
+            (o.stderr = t || o.stderr),
+            br.createStandardStreams()
+        },
+        quit: () => {
+          br.init.initialized = !1
+          for (var r = 0; r < br.streams.length; r++) {
+            var e = br.streams[r]
+            e && br.close(e)
+          }
+        },
+        getMode: (r, e) => {
+          var t = 0
+          return r && (t |= 365), e && (t |= 146), t
+        },
+        findObject: (r, e) => {
+          var t = br.analyzePath(r, e)
+          return t.exists ? t.object : null
+        },
+        analyzePath: (r, e) => {
+          try {
+            r = (n = br.lookupPath(r, { follow: !e })).path
+          } catch (r) {}
+          var t = {
+            isRoot: !1,
+            exists: !1,
+            error: 0,
+            name: null,
+            path: null,
+            object: null,
+            parentExists: !1,
+            parentPath: null,
+            parentObject: null,
+          }
+          try {
+            var n = br.lookupPath(r, { parent: !0 })
+            ;(t.parentExists = !0),
+              (t.parentPath = n.path),
+              (t.parentObject = n.node),
+              (t.name = pr.basename(r)),
+              (n = br.lookupPath(r, { follow: !e })),
+              (t.exists = !0),
+              (t.path = n.path),
+              (t.object = n.node),
+              (t.name = n.node.name),
+              (t.isRoot = '/' === n.path)
+          } catch (r) {
+            t.error = r.errno
+          }
+          return t
+        },
+        createPath: (r, e, t, n) => {
+          r = 'string' == typeof r ? r : br.getPath(r)
+          for (var o = e.split('/').reverse(); o.length; ) {
+            var a = o.pop()
+            if (a) {
+              var i = pr.join2(r, a)
+              try {
+                br.mkdir(i)
+              } catch (r) {}
+              r = i
+            }
+          }
+          return i
+        },
+        createFile: (r, e, t, n, o) => {
+          var a = pr.join2('string' == typeof r ? r : br.getPath(r), e),
+            i = br.getMode(n, o)
+          return br.create(a, i)
+        },
+        createDataFile: (r, e, t, n, o, a) => {
+          var i = e
+          r &&
+            ((r = 'string' == typeof r ? r : br.getPath(r)),
+            (i = e ? pr.join2(r, e) : r))
+          var s = br.getMode(n, o),
+            u = br.create(i, s)
+          if (t) {
+            if ('string' == typeof t) {
+              for (var c = new Array(t.length), f = 0, l = t.length; f < l; ++f)
+                c[f] = t.charCodeAt(f)
+              t = c
+            }
+            br.chmod(u, 146 | s)
+            var d = br.open(u, 577)
+            br.write(d, t, 0, t.length, 0, a), br.close(d), br.chmod(u, s)
+          }
+          return u
+        },
+        createDevice: (r, e, t, n) => {
+          var o = pr.join2('string' == typeof r ? r : br.getPath(r), e),
+            a = br.getMode(!!t, !!n)
+          br.createDevice.major || (br.createDevice.major = 64)
+          var i = br.makedev(br.createDevice.major++, 0)
+          return (
+            br.registerDevice(i, {
+              open: r => {
+                r.seekable = !1
+              },
+              close: r => {
+                n && n.buffer && n.buffer.length && n(10)
+              },
+              read: (r, e, n, o, a) => {
+                for (var i = 0, s = 0; s < o; s++) {
+                  var u
+                  try {
+                    u = t()
+                  } catch (r) {
+                    throw new br.ErrnoError(29)
+                  }
+                  if (void 0 === u && 0 === i) throw new br.ErrnoError(6)
+                  if (null == u) break
+                  i++, (e[n + s] = u)
+                }
+                return i && (r.node.timestamp = Date.now()), i
+              },
+              write: (r, e, t, o, a) => {
+                for (var i = 0; i < o; i++)
+                  try {
+                    n(e[t + i])
+                  } catch (r) {
+                    throw new br.ErrnoError(29)
+                  }
+                return o && (r.node.timestamp = Date.now()), i
+              },
+            }),
+            br.mkdev(o, a, i)
+          )
+        },
+        forceLoadFile: r => {
+          if (r.isDevice || r.isFolder || r.link || r.contents) return !0
+          if ('undefined' != typeof XMLHttpRequest)
+            throw new Error(
+              'Lazy loading should have been performed (contents set) in createLazyFile, but it was not. Lazy loading only works in web workers. Use --embed-file or --preload-file in emcc on the main thread.'
+            )
+          if (!s)
+            throw new Error('Cannot load without read() or XMLHttpRequest.')
+          try {
+            ;(r.contents = vr(s(r.url), !0)), (r.usedBytes = r.contents.length)
+          } catch (r) {
+            throw new br.ErrnoError(29)
+          }
+        },
+        createLazyFile: (r, e, t, n, o) => {
+          function a() {
+            ;(this.lengthKnown = !1), (this.chunks = [])
+          }
+          if (
+            ((a.prototype.get = function(r) {
+              if (!(r > this.length - 1 || r < 0)) {
+                var e = r % this.chunkSize,
+                  t = (r / this.chunkSize) | 0
+                return this.getter(t)[e]
+              }
+            }),
+            (a.prototype.setDataGetter = function(r) {
+              this.getter = r
+            }),
+            (a.prototype.cacheLength = function() {
+              var r = new XMLHttpRequest()
+              if (
+                (r.open('HEAD', t, !1),
+                r.send(null),
+                !((r.status >= 200 && r.status < 300) || 304 === r.status))
+              )
+                throw new Error("Couldn't load " + t + '. Status: ' + r.status)
+              var e,
+                n = Number(r.getResponseHeader('Content-length')),
+                o = (e = r.getResponseHeader('Accept-Ranges')) && 'bytes' === e,
+                a =
+                  (e = r.getResponseHeader('Content-Encoding')) && 'gzip' === e,
+                i = 1048576
+              o || (i = n)
+              var s = this
+              s.setDataGetter(r => {
+                var e = r * i,
+                  o = (r + 1) * i - 1
+                if (
+                  ((o = Math.min(o, n - 1)),
+                  void 0 === s.chunks[r] &&
+                    (s.chunks[r] = ((r, e) => {
+                      if (r > e)
+                        throw new Error(
+                          'invalid range (' +
+                            r +
+                            ', ' +
+                            e +
+                            ') or no bytes requested!'
+                        )
+                      if (e > n - 1)
+                        throw new Error(
+                          'only ' + n + ' bytes available! programmer error!'
+                        )
+                      var o = new XMLHttpRequest()
+                      if (
+                        (o.open('GET', t, !1),
+                        n !== i &&
+                          o.setRequestHeader('Range', 'bytes=' + r + '-' + e),
+                        (o.responseType = 'arraybuffer'),
+                        o.overrideMimeType &&
+                          o.overrideMimeType(
+                            'text/plain; charset=x-user-defined'
+                          ),
+                        o.send(null),
+                        !(
+                          (o.status >= 200 && o.status < 300) ||
+                          304 === o.status
+                        ))
+                      )
+                        throw new Error(
+                          "Couldn't load " + t + '. Status: ' + o.status
+                        )
+                      return void 0 !== o.response
+                        ? new Uint8Array(o.response || [])
+                        : vr(o.responseText || '', !0)
+                    })(e, o)),
+                  void 0 === s.chunks[r])
+                )
+                  throw new Error('doXHR failed!')
+                return s.chunks[r]
+              }),
+                (!a && n) ||
+                  ((i = n = 1),
+                  (n = this.getter(0).length),
+                  (i = n),
+                  k(
+                    'LazyFiles on gzip forces download of the whole file when length is accessed'
+                  )),
+                (this._length = n),
+                (this._chunkSize = i),
+                (this.lengthKnown = !0)
+            }),
+            'undefined' != typeof XMLHttpRequest)
+          ) {
+            if (!p)
+              throw 'Cannot do synchronous binary XHRs outside webworkers in modern browsers. Use --embed-file or --preload-file in emcc'
+            var i = new a()
+            Object.defineProperties(i, {
+              length: {
+                get: function() {
+                  return this.lengthKnown || this.cacheLength(), this._length
+                },
+              },
+              chunkSize: {
+                get: function() {
+                  return this.lengthKnown || this.cacheLength(), this._chunkSize
+                },
+              },
+            })
+            var s = { isDevice: !1, contents: i }
+          } else s = { isDevice: !1, url: t }
+          var u = br.createFile(r, e, s, n, o)
+          s.contents
+            ? (u.contents = s.contents)
+            : s.url && ((u.contents = null), (u.url = s.url)),
+            Object.defineProperties(u, {
+              usedBytes: {
+                get: function() {
+                  return this.contents.length
+                },
+              },
+            })
+          var c = {}
+          function f(r, e, t, n, o) {
+            var a = r.node.contents
+            if (o >= a.length) return 0
+            var i = Math.min(a.length - o, n)
+            if (a.slice) for (var s = 0; s < i; s++) e[t + s] = a[o + s]
+            else for (s = 0; s < i; s++) e[t + s] = a.get(o + s)
+            return i
+          }
+          return (
+            Object.keys(u.stream_ops).forEach(r => {
+              var e = u.stream_ops[r]
+              c[r] = function() {
+                return br.forceLoadFile(u), e.apply(null, arguments)
+              }
+            }),
+            (c.read = (r, e, t, n, o) => (
+              br.forceLoadFile(u), f(r, e, t, n, o)
+            )),
+            (c.mmap = (r, e, t, n, o) => {
+              br.forceLoadFile(u)
+              var a = yr()
+              if (!a) throw new br.ErrnoError(48)
+              return f(r, A, a, e, t), { ptr: a, allocated: !0 }
+            }),
+            (u.stream_ops = c),
+            u
+          )
+        },
+        createPreloadedFile: (r, e, t, n, o, a, i, s, c, f) => {
+          var l = e ? wr.resolve(pr.join2(r, e)) : r
+          function d(t) {
+            function u(t) {
+              f && f(), s || br.createDataFile(r, e, t, n, o, c), a && a(), tr()
+            }
+            Browser.handledByPreloadPlugin(t, l, u, () => {
+              i && i(), tr()
+            }) || u(t)
+          }
+          er(),
+            'string' == typeof t
+              ? (function(r, e, t, n) {
+                  var o = 'al ' + r
+                  u(
+                    r,
+                    e => {
+                      F(
+                        e,
+                        'Loading data file "' + r + '" failed (no arrayBuffer).'
+                      ),
+                        d(new Uint8Array(e)),
+                        o && tr()
+                    },
+                    e => {
+                      if (!t) throw 'Loading data file "' + r + '" failed.'
+                      t()
+                    }
+                  ),
+                    o && er()
+                })(t, 0, i)
+              : d(t)
+        },
+        indexedDB: () =>
+          window.indexedDB ||
+          window.mozIndexedDB ||
+          window.webkitIndexedDB ||
+          window.msIndexedDB,
+        DB_NAME: () => 'EM_FS_' + window.location.pathname,
+        DB_VERSION: 20,
+        DB_STORE_NAME: 'FILE_DATA',
+        saveFilesToDB: (r, e, t) => {
+          ;(e = e || (() => {})), (t = t || (() => {}))
+          var n = br.indexedDB()
+          try {
+            var o = n.open(br.DB_NAME(), br.DB_VERSION)
+          } catch (r) {
+            return t(r)
+          }
+          ;(o.onupgradeneeded = () => {
+            k('creating db'), o.result.createObjectStore(br.DB_STORE_NAME)
+          }),
+            (o.onsuccess = () => {
+              var n = o.result.transaction([br.DB_STORE_NAME], 'readwrite'),
+                a = n.objectStore(br.DB_STORE_NAME),
+                i = 0,
+                s = 0,
+                u = r.length
+              function c() {
+                0 == s ? e() : t()
+              }
+              r.forEach(r => {
+                var e = a.put(br.analyzePath(r).object.contents, r)
+                ;(e.onsuccess = () => {
+                  ++i + s == u && c()
+                }),
+                  (e.onerror = () => {
+                    s++, i + s == u && c()
+                  })
+              }),
+                (n.onerror = t)
+            }),
+            (o.onerror = t)
+        },
+        loadFilesFromDB: (r, e, t) => {
+          ;(e = e || (() => {})), (t = t || (() => {}))
+          var n = br.indexedDB()
+          try {
+            var o = n.open(br.DB_NAME(), br.DB_VERSION)
+          } catch (r) {
+            return t(r)
+          }
+          ;(o.onupgradeneeded = t),
+            (o.onsuccess = () => {
+              var n = o.result
+              try {
+                var a = n.transaction([br.DB_STORE_NAME], 'readonly')
+              } catch (r) {
+                return void t(r)
+              }
+              var i = a.objectStore(br.DB_STORE_NAME),
+                s = 0,
+                u = 0,
+                c = r.length
+              function f() {
+                0 == u ? e() : t()
+              }
+              r.forEach(r => {
+                var e = i.get(r)
+                ;(e.onsuccess = () => {
+                  br.analyzePath(r).exists && br.unlink(r),
+                    br.createDataFile(
+                      pr.dirname(r),
+                      pr.basename(r),
+                      e.result,
+                      !0,
+                      !0,
+                      !0
+                    ),
+                    ++s + u == c && f()
+                }),
+                  (e.onerror = () => {
+                    u++, s + u == c && f()
+                  })
+              }),
+                (a.onerror = t)
+            }),
+            (o.onerror = t)
+        },
+      },
+      Sr = {
+        DEFAULT_POLLMASK: 5,
+        calculateAt: function(r, e, t) {
+          if (pr.isAbs(e)) return e
+          var n
+          if (
+            ((n = -100 === r ? br.cwd() : Sr.getStreamFromFD(r).path),
+            0 == e.length)
+          ) {
+            if (!t) throw new br.ErrnoError(44)
+            return n
+          }
+          return pr.join2(n, e)
+        },
+        doStat: function(r, e, t) {
+          try {
+            var n = r(e)
+          } catch (r) {
+            if (
+              r &&
+              r.node &&
+              pr.normalize(e) !== pr.normalize(br.getPath(r.node))
+            )
+              return -54
+            throw r
+          }
+          ;(T[t >> 2] = n.dev),
+            (T[(t + 8) >> 2] = n.ino),
+            (T[(t + 12) >> 2] = n.mode),
+            (R[(t + 16) >> 2] = n.nlink),
+            (T[(t + 20) >> 2] = n.uid),
+            (T[(t + 24) >> 2] = n.gid),
+            (T[(t + 28) >> 2] = n.rdev),
+            (J = [
+              n.size >>> 0,
+              ((Q = n.size),
+              +Math.abs(Q) >= 1
+                ? Q > 0
+                  ? (0 | Math.min(+Math.floor(Q / 4294967296), 4294967295)) >>>
+                    0
+                  : ~~+Math.ceil((Q - +(~~Q >>> 0)) / 4294967296) >>> 0
+                : 0),
+            ]),
+            (T[(t + 40) >> 2] = J[0]),
+            (T[(t + 44) >> 2] = J[1]),
+            (T[(t + 48) >> 2] = 4096),
+            (T[(t + 52) >> 2] = n.blocks)
+          var o = n.atime.getTime(),
+            a = n.mtime.getTime(),
+            i = n.ctime.getTime()
+          return (
+            (J = [
+              Math.floor(o / 1e3) >>> 0,
+              ((Q = Math.floor(o / 1e3)),
+              +Math.abs(Q) >= 1
+                ? Q > 0
+                  ? (0 | Math.min(+Math.floor(Q / 4294967296), 4294967295)) >>>
+                    0
+                  : ~~+Math.ceil((Q - +(~~Q >>> 0)) / 4294967296) >>> 0
+                : 0),
+            ]),
+            (T[(t + 56) >> 2] = J[0]),
+            (T[(t + 60) >> 2] = J[1]),
+            (R[(t + 64) >> 2] = (o % 1e3) * 1e3),
+            (J = [
+              Math.floor(a / 1e3) >>> 0,
+              ((Q = Math.floor(a / 1e3)),
+              +Math.abs(Q) >= 1
+                ? Q > 0
+                  ? (0 | Math.min(+Math.floor(Q / 4294967296), 4294967295)) >>>
+                    0
+                  : ~~+Math.ceil((Q - +(~~Q >>> 0)) / 4294967296) >>> 0
+                : 0),
+            ]),
+            (T[(t + 72) >> 2] = J[0]),
+            (T[(t + 76) >> 2] = J[1]),
+            (R[(t + 80) >> 2] = (a % 1e3) * 1e3),
+            (J = [
+              Math.floor(i / 1e3) >>> 0,
+              ((Q = Math.floor(i / 1e3)),
+              +Math.abs(Q) >= 1
+                ? Q > 0
+                  ? (0 | Math.min(+Math.floor(Q / 4294967296), 4294967295)) >>>
+                    0
+                  : ~~+Math.ceil((Q - +(~~Q >>> 0)) / 4294967296) >>> 0
+                : 0),
+            ]),
+            (T[(t + 88) >> 2] = J[0]),
+            (T[(t + 92) >> 2] = J[1]),
+            (R[(t + 96) >> 2] = (i % 1e3) * 1e3),
+            (J = [
+              n.ino >>> 0,
+              ((Q = n.ino),
+              +Math.abs(Q) >= 1
+                ? Q > 0
+                  ? (0 | Math.min(+Math.floor(Q / 4294967296), 4294967295)) >>>
+                    0
+                  : ~~+Math.ceil((Q - +(~~Q >>> 0)) / 4294967296) >>> 0
+                : 0),
+            ]),
+            (T[(t + 104) >> 2] = J[0]),
+            (T[(t + 108) >> 2] = J[1]),
+            0
+          )
+        },
+        doMsync: function(r, e, t, n, o) {
+          if (!br.isFile(e.node.mode)) throw new br.ErrnoError(43)
+          if (2 & n) return 0
+          var a = M.slice(r, r + t)
+          br.msync(e, a, o, t, n)
+        },
+        varargs: void 0,
+        get: function() {
+          return (Sr.varargs += 4), T[(Sr.varargs - 4) >> 2]
+        },
+        getStr: function(r) {
+          return j(r)
+        },
+        getStreamFromFD: function(r) {
+          var e = br.getStream(r)
+          if (!e) throw new br.ErrnoError(8)
+          return e
+        },
+      },
+      Dr = {
+        mount: function(r) {
+          return (
+            (o.websocket =
+              o.websocket && 'object' == typeof o.websocket ? o.websocket : {}),
+            (o.websocket._callbacks = {}),
+            (o.websocket.on = function(r, e) {
+              return 'function' == typeof e && (this._callbacks[r] = e), this
+            }),
+            (o.websocket.emit = function(r, e) {
+              'function' == typeof this._callbacks[r] &&
+                this._callbacks[r].call(this, e)
+            }),
+            br.createNode(null, '/', 16895, 0)
+          )
+        },
+        createSocket: function(r, e, t) {
+          if (1 == (e &= -526337) && t && 6 != t) throw new br.ErrnoError(66)
+          var n = {
+              family: r,
+              type: e,
+              protocol: t,
+              server: null,
+              error: null,
+              peers: {},
+              pending: [],
+              recv_queue: [],
+              sock_ops: Dr.websocket_sock_ops,
+            },
+            o = Dr.nextname(),
+            a = br.createNode(Dr.root, o, 49152, 0)
+          a.sock = n
+          var i = br.createStream({
+            path: o,
+            node: a,
+            flags: 2,
+            seekable: !1,
+            stream_ops: Dr.stream_ops,
+          })
+          return (n.stream = i), n
+        },
+        getSocket: function(r) {
+          var e = br.getStream(r)
+          return e && br.isSocket(e.node.mode) ? e.node.sock : null
+        },
+        stream_ops: {
+          poll: function(r) {
+            var e = r.node.sock
+            return e.sock_ops.poll(e)
+          },
+          ioctl: function(r, e, t) {
+            var n = r.node.sock
+            return n.sock_ops.ioctl(n, e, t)
+          },
+          read: function(r, e, t, n, o) {
+            var a = r.node.sock,
+              i = a.sock_ops.recvmsg(a, n)
+            return i ? (e.set(i.buffer, t), i.buffer.length) : 0
+          },
+          write: function(r, e, t, n, o) {
+            var a = r.node.sock
+            return a.sock_ops.sendmsg(a, e, t, n)
+          },
+          close: function(r) {
+            var e = r.node.sock
+            e.sock_ops.close(e)
+          },
+        },
+        nextname: function() {
+          return (
+            Dr.nextname.current || (Dr.nextname.current = 0),
+            'socket[' + Dr.nextname.current++ + ']'
+          )
+        },
+        websocket_sock_ops: {
+          createPeer: function(r, e, t) {
+            var n
+            if (('object' == typeof e && ((n = e), (e = null), (t = null)), n))
+              if (n._socket)
+                (e = n._socket.remoteAddress), (t = n._socket.remotePort)
+              else {
+                var a = /ws[s]?:\/\/([^:]+):(\d+)/.exec(n.url)
+                if (!a)
+                  throw new Error(
+                    'WebSocket URL must be in the format ws(s)://address:port'
+                  )
+                ;(e = a[1]), (t = parseInt(a[2], 10))
+              }
+            else
+              try {
+                var i = o.websocket && 'object' == typeof o.websocket,
+                  s = 'ws:#'.replace('#', '//')
+                if (
+                  (i &&
+                    'string' == typeof o.websocket.url &&
+                    (s = o.websocket.url),
+                  'ws://' === s || 'wss://' === s)
+                ) {
+                  var u = e.split('/')
+                  s = s + u[0] + ':' + t + '/' + u.slice(1).join('/')
+                }
+                var c = 'binary'
+                i &&
+                  'string' == typeof o.websocket.subprotocol &&
+                  (c = o.websocket.subprotocol)
+                var f = void 0
+                'null' !== c &&
+                  (f = c = c.replace(/^ +| +$/g, '').split(/ *, */)),
+                  i &&
+                    null === o.websocket.subprotocol &&
+                    ((c = 'null'), (f = void 0)),
+                  ((n = new (w ? E('ws') : WebSocket)(s, f)).binaryType =
+                    'arraybuffer')
+              } catch (r) {
+                throw new br.ErrnoError(23)
+              }
+            var l = { addr: e, port: t, socket: n, dgram_send_queue: [] }
+            return (
+              Dr.websocket_sock_ops.addPeer(r, l),
+              Dr.websocket_sock_ops.handlePeerEvents(r, l),
+              2 === r.type &&
+                void 0 !== r.sport &&
+                l.dgram_send_queue.push(
+                  new Uint8Array([
+                    255,
+                    255,
+                    255,
+                    255,
+                    'p'.charCodeAt(0),
+                    'o'.charCodeAt(0),
+                    'r'.charCodeAt(0),
+                    't'.charCodeAt(0),
+                    (65280 & r.sport) >> 8,
+                    255 & r.sport,
+                  ])
+                ),
+              l
+            )
+          },
+          getPeer: function(r, e, t) {
+            return r.peers[e + ':' + t]
+          },
+          addPeer: function(r, e) {
+            r.peers[e.addr + ':' + e.port] = e
+          },
+          removePeer: function(r, e) {
+            delete r.peers[e.addr + ':' + e.port]
+          },
+          handlePeerEvents: function(r, e) {
+            var t = !0,
+              n = function() {
+                o.websocket.emit('open', r.stream.fd)
+                try {
+                  for (var t = e.dgram_send_queue.shift(); t; )
+                    e.socket.send(t), (t = e.dgram_send_queue.shift())
+                } catch (r) {
+                  e.socket.close()
+                }
+              }
+            function a(n) {
+              if ('string' == typeof n) n = new TextEncoder().encode(n)
+              else {
+                if ((F(void 0 !== n.byteLength), 0 == n.byteLength)) return
+                n = new Uint8Array(n)
+              }
+              var a = t
+              if (
+                ((t = !1),
+                a &&
+                  10 === n.length &&
+                  255 === n[0] &&
+                  255 === n[1] &&
+                  255 === n[2] &&
+                  255 === n[3] &&
+                  n[4] === 'p'.charCodeAt(0) &&
+                  n[5] === 'o'.charCodeAt(0) &&
+                  n[6] === 'r'.charCodeAt(0) &&
+                  n[7] === 't'.charCodeAt(0))
+              ) {
+                var i = (n[8] << 8) | n[9]
+                return (
+                  Dr.websocket_sock_ops.removePeer(r, e),
+                  (e.port = i),
+                  void Dr.websocket_sock_ops.addPeer(r, e)
+                )
+              }
+              r.recv_queue.push({ addr: e.addr, port: e.port, data: n }),
+                o.websocket.emit('message', r.stream.fd)
+            }
+            w
+              ? (e.socket.on('open', n),
+                e.socket.on('message', function(r, e) {
+                  e && a(new Uint8Array(r).buffer)
+                }),
+                e.socket.on('close', function() {
+                  o.websocket.emit('close', r.stream.fd)
+                }),
+                e.socket.on('error', function(e) {
+                  ;(r.error = 14),
+                    o.websocket.emit('error', [
+                      r.stream.fd,
+                      r.error,
+                      'ECONNREFUSED: Connection refused',
+                    ])
+                }))
+              : ((e.socket.onopen = n),
+                (e.socket.onclose = function() {
+                  o.websocket.emit('close', r.stream.fd)
+                }),
+                (e.socket.onmessage = function(r) {
+                  a(r.data)
+                }),
+                (e.socket.onerror = function(e) {
+                  ;(r.error = 14),
+                    o.websocket.emit('error', [
+                      r.stream.fd,
+                      r.error,
+                      'ECONNREFUSED: Connection refused',
+                    ])
+                }))
+          },
+          poll: function(r) {
+            if (1 === r.type && r.server) return r.pending.length ? 65 : 0
+            var e = 0,
+              t =
+                1 === r.type
+                  ? Dr.websocket_sock_ops.getPeer(r, r.daddr, r.dport)
+                  : null
+            return (
+              (r.recv_queue.length ||
+                !t ||
+                (t && t.socket.readyState === t.socket.CLOSING) ||
+                (t && t.socket.readyState === t.socket.CLOSED)) &&
+                (e |= 65),
+              (!t || (t && t.socket.readyState === t.socket.OPEN)) && (e |= 4),
+              ((t && t.socket.readyState === t.socket.CLOSING) ||
+                (t && t.socket.readyState === t.socket.CLOSED)) &&
+                (e |= 16),
+              e
+            )
+          },
+          ioctl: function(r, e, t) {
+            if (21531 === e) {
+              var n = 0
+              return (
+                r.recv_queue.length && (n = r.recv_queue[0].data.length),
+                (T[t >> 2] = n),
+                0
+              )
+            }
+            return 28
+          },
+          close: function(r) {
+            if (r.server) {
+              try {
+                r.server.close()
+              } catch (r) {}
+              r.server = null
+            }
+            for (var e = Object.keys(r.peers), t = 0; t < e.length; t++) {
+              var n = r.peers[e[t]]
+              try {
+                n.socket.close()
+              } catch (r) {}
+              Dr.websocket_sock_ops.removePeer(r, n)
+            }
+            return 0
+          },
+          bind: function(r, e, t) {
+            if (void 0 !== r.saddr || void 0 !== r.sport)
+              throw new br.ErrnoError(28)
+            if (((r.saddr = e), (r.sport = t), 2 === r.type)) {
+              r.server && (r.server.close(), (r.server = null))
+              try {
+                r.sock_ops.listen(r, 0)
+              } catch (r) {
+                if (!(r instanceof br.ErrnoError)) throw r
+                if (138 !== r.errno) throw r
+              }
+            }
+          },
+          connect: function(r, e, t) {
+            if (r.server) throw new br.ErrnoError(138)
+            if (void 0 !== r.daddr && void 0 !== r.dport) {
+              var n = Dr.websocket_sock_ops.getPeer(r, r.daddr, r.dport)
+              if (n)
+                throw n.socket.readyState === n.socket.CONNECTING
+                  ? new br.ErrnoError(7)
+                  : new br.ErrnoError(30)
+            }
+            var o = Dr.websocket_sock_ops.createPeer(r, e, t)
+            throw ((r.daddr = o.addr),
+            (r.dport = o.port),
+            new br.ErrnoError(26))
+          },
+          listen: function(r, e) {
+            if (!w) throw new br.ErrnoError(138)
+            if (r.server) throw new br.ErrnoError(28)
+            var t = E('ws').Server,
+              n = r.saddr
+            ;(r.server = new t({ host: n, port: r.sport })),
+              o.websocket.emit('listen', r.stream.fd),
+              r.server.on('connection', function(e) {
+                if (1 === r.type) {
+                  var t = Dr.createSocket(r.family, r.type, r.protocol),
+                    n = Dr.websocket_sock_ops.createPeer(t, e)
+                  ;(t.daddr = n.addr),
+                    (t.dport = n.port),
+                    r.pending.push(t),
+                    o.websocket.emit('connection', t.stream.fd)
+                } else Dr.websocket_sock_ops.createPeer(r, e), o.websocket.emit('connection', r.stream.fd)
+              }),
+              r.server.on('close', function() {
+                o.websocket.emit('close', r.stream.fd), (r.server = null)
+              }),
+              r.server.on('error', function(e) {
+                ;(r.error = 23),
+                  o.websocket.emit('error', [
+                    r.stream.fd,
+                    r.error,
+                    'EHOSTUNREACH: Host is unreachable',
+                  ])
+              })
+          },
+          accept: function(r) {
+            if (!r.server || !r.pending.length) throw new br.ErrnoError(28)
+            var e = r.pending.shift()
+            return (e.stream.flags = r.stream.flags), e
+          },
+          getname: function(r, e) {
+            var t, n
+            if (e) {
+              if (void 0 === r.daddr || void 0 === r.dport)
+                throw new br.ErrnoError(53)
+              ;(t = r.daddr), (n = r.dport)
+            } else (t = r.saddr || 0), (n = r.sport || 0)
+            return { addr: t, port: n }
+          },
+          sendmsg: function(r, e, t, n, o, a) {
+            if (2 === r.type) {
+              if (
+                ((void 0 !== o && void 0 !== a) ||
+                  ((o = r.daddr), (a = r.dport)),
+                void 0 === o || void 0 === a)
+              )
+                throw new br.ErrnoError(17)
+            } else (o = r.daddr), (a = r.dport)
+            var i,
+              s = Dr.websocket_sock_ops.getPeer(r, o, a)
+            if (1 === r.type) {
+              if (
+                !s ||
+                s.socket.readyState === s.socket.CLOSING ||
+                s.socket.readyState === s.socket.CLOSED
+              )
+                throw new br.ErrnoError(53)
+              if (s.socket.readyState === s.socket.CONNECTING)
+                throw new br.ErrnoError(6)
+            }
+            if (
+              (ArrayBuffer.isView(e) && ((t += e.byteOffset), (e = e.buffer)),
+              (i = e.slice(t, t + n)),
+              2 === r.type && (!s || s.socket.readyState !== s.socket.OPEN))
+            )
+              return (
+                (s &&
+                  s.socket.readyState !== s.socket.CLOSING &&
+                  s.socket.readyState !== s.socket.CLOSED) ||
+                  (s = Dr.websocket_sock_ops.createPeer(r, o, a)),
+                s.dgram_send_queue.push(i),
+                n
+              )
+            try {
+              return s.socket.send(i), n
+            } catch (r) {
+              throw new br.ErrnoError(28)
+            }
+          },
+          recvmsg: function(r, e) {
+            if (1 === r.type && r.server) throw new br.ErrnoError(53)
+            var t = r.recv_queue.shift()
+            if (!t) {
+              if (1 === r.type) {
+                var n = Dr.websocket_sock_ops.getPeer(r, r.daddr, r.dport)
+                if (!n) throw new br.ErrnoError(53)
+                if (
+                  n.socket.readyState === n.socket.CLOSING ||
+                  n.socket.readyState === n.socket.CLOSED
+                )
+                  return null
+                throw new br.ErrnoError(6)
+              }
+              throw new br.ErrnoError(6)
+            }
+            var o = t.data.byteLength || t.data.length,
+              a = t.data.byteOffset || 0,
+              i = t.data.buffer || t.data,
+              s = Math.min(e, o),
+              u = {
+                buffer: new Uint8Array(i, a, s),
+                addr: t.addr,
+                port: t.port,
+              }
+            if (1 === r.type && s < o) {
+              var c = o - s
+              ;(t.data = new Uint8Array(i, a + s, c)), r.recv_queue.unshift(t)
+            }
+            return u
+          },
+        },
+      }
+    function Nr(r) {
+      return R[r >> 2] + 4294967296 * T[(r + 4) >> 2]
+    }
+    function Or(r) {
+      return r % 4 == 0 && (r % 100 != 0 || r % 400 == 0)
+    }
+    var Fr = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335],
+      Pr = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
+    function Ar(r) {
+      var e = B(r) + 1,
+        t = Xr(e)
+      return t && I(r, A, t, e), t
+    }
+    function Mr(r) {
+      try {
+        return S.grow((r - P.byteLength + 65535) >>> 16), U(S.buffer), 1
+      } catch (r) {}
+    }
+    var Cr = {}
+    function Tr() {
+      if (!Tr.strings) {
+        var r = {
+          USER: 'web_user',
+          LOGNAME: 'web_user',
+          PATH: '/',
+          PWD: '/',
+          HOME: '/home/web_user',
+          LANG:
+            (
+              ('object' == typeof navigator &&
+                navigator.languages &&
+                navigator.languages[0]) ||
+              'C'
+            ).replace('-', '_') + '.UTF-8',
+          _: d || './this.program',
+        }
+        for (var e in Cr) void 0 === Cr[e] ? delete r[e] : (r[e] = Cr[e])
+        var t = []
+        for (var e in r) t.push(e + '=' + r[e])
+        Tr.strings = t
+      }
+      return Tr.strings
+    }
+    function Rr(r, e, t) {
+      for (var n = 0; n < r.length; ++n) A[e++ >> 0] = r.charCodeAt(n)
+      t || (A[e >> 0] = 0)
+    }
+    function Lr(r, e) {
+      var t
+      ;(N = r),
+        (N = t = r),
+        X() || (o.onExit && o.onExit(t), (O = !0)),
+        h(t, new sr(t))
+    }
+    var xr = Lr,
+      jr = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31],
+      Ir = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    function zr(r, e) {
+      A.set(r, e)
+    }
+    function Br(r, e, t, n) {
+      var o = T[(n + 40) >> 2],
+        a = {
+          tm_sec: T[n >> 2],
+          tm_min: T[(n + 4) >> 2],
+          tm_hour: T[(n + 8) >> 2],
+          tm_mday: T[(n + 12) >> 2],
+          tm_mon: T[(n + 16) >> 2],
+          tm_year: T[(n + 20) >> 2],
+          tm_wday: T[(n + 24) >> 2],
+          tm_yday: T[(n + 28) >> 2],
+          tm_isdst: T[(n + 32) >> 2],
+          tm_gmtoff: T[(n + 36) >> 2],
+          tm_zone: o ? j(o) : '',
+        },
+        i = j(t),
+        s = {
+          '%c': '%a %b %d %H:%M:%S %Y',
+          '%D': '%m/%d/%y',
+          '%F': '%Y-%m-%d',
+          '%h': '%b',
+          '%r': '%I:%M:%S %p',
+          '%R': '%H:%M',
+          '%T': '%H:%M:%S',
+          '%x': '%m/%d/%y',
+          '%X': '%H:%M:%S',
+          '%Ec': '%c',
+          '%EC': '%C',
+          '%Ex': '%m/%d/%y',
+          '%EX': '%H:%M:%S',
+          '%Ey': '%y',
+          '%EY': '%Y',
+          '%Od': '%d',
+          '%Oe': '%e',
+          '%OH': '%H',
+          '%OI': '%I',
+          '%Om': '%m',
+          '%OM': '%M',
+          '%OS': '%S',
+          '%Ou': '%u',
+          '%OU': '%U',
+          '%OV': '%V',
+          '%Ow': '%w',
+          '%OW': '%W',
+          '%Oy': '%y',
+        }
+      for (var u in s) i = i.replace(new RegExp(u, 'g'), s[u])
+      var c = [
+          'Sunday',
+          'Monday',
+          'Tuesday',
+          'Wednesday',
+          'Thursday',
+          'Friday',
+          'Saturday',
+        ],
+        f = [
+          'January',
+          'February',
+          'March',
+          'April',
+          'May',
+          'June',
+          'July',
+          'August',
+          'September',
+          'October',
+          'November',
+          'December',
+        ]
+      function l(r, e, t) {
+        for (
+          var n = 'number' == typeof r ? r.toString() : r || '';
+          n.length < e;
+
+        )
+          n = t[0] + n
+        return n
+      }
+      function d(r, e) {
+        return l(r, e, '0')
+      }
+      function h(r, e) {
+        function t(r) {
+          return r < 0 ? -1 : r > 0 ? 1 : 0
+        }
+        var n
+        return (
+          0 === (n = t(r.getFullYear() - e.getFullYear())) &&
+            0 === (n = t(r.getMonth() - e.getMonth())) &&
+            (n = t(r.getDate() - e.getDate())),
+          n
+        )
+      }
+      function m(r) {
+        switch (r.getDay()) {
+          case 0:
+            return new Date(r.getFullYear() - 1, 11, 29)
+          case 1:
+            return r
+          case 2:
+            return new Date(r.getFullYear(), 0, 3)
+          case 3:
+            return new Date(r.getFullYear(), 0, 2)
+          case 4:
+            return new Date(r.getFullYear(), 0, 1)
+          case 5:
+            return new Date(r.getFullYear() - 1, 11, 31)
+          case 6:
+            return new Date(r.getFullYear() - 1, 11, 30)
+        }
+      }
+      function p(r) {
+        var e = (function(r, e) {
+            for (var t = new Date(r.getTime()); e > 0; ) {
+              var n = Or(t.getFullYear()),
+                o = t.getMonth(),
+                a = (n ? jr : Ir)[o]
+              if (!(e > a - t.getDate())) return t.setDate(t.getDate() + e), t
+              ;(e -= a - t.getDate() + 1),
+                t.setDate(1),
+                o < 11
+                  ? t.setMonth(o + 1)
+                  : (t.setMonth(0), t.setFullYear(t.getFullYear() + 1))
+            }
+            return t
+          })(new Date(r.tm_year + 1900, 0, 1), r.tm_yday),
+          t = new Date(e.getFullYear(), 0, 4),
+          n = new Date(e.getFullYear() + 1, 0, 4),
+          o = m(t),
+          a = m(n)
+        return h(o, e) <= 0
+          ? h(a, e) <= 0
+            ? e.getFullYear() + 1
+            : e.getFullYear()
+          : e.getFullYear() - 1
+      }
+      var w = {
+        '%a': function(r) {
+          return c[r.tm_wday].substring(0, 3)
+        },
+        '%A': function(r) {
+          return c[r.tm_wday]
+        },
+        '%b': function(r) {
+          return f[r.tm_mon].substring(0, 3)
+        },
+        '%B': function(r) {
+          return f[r.tm_mon]
+        },
+        '%C': function(r) {
+          return d(((r.tm_year + 1900) / 100) | 0, 2)
+        },
+        '%d': function(r) {
+          return d(r.tm_mday, 2)
+        },
+        '%e': function(r) {
+          return l(r.tm_mday, 2, ' ')
+        },
+        '%g': function(r) {
+          return p(r)
+            .toString()
+            .substring(2)
+        },
+        '%G': function(r) {
+          return p(r)
+        },
+        '%H': function(r) {
+          return d(r.tm_hour, 2)
+        },
+        '%I': function(r) {
+          var e = r.tm_hour
+          return 0 == e ? (e = 12) : e > 12 && (e -= 12), d(e, 2)
+        },
+        '%j': function(r) {
+          return d(
+            r.tm_mday +
+              (function(r, e) {
+                for (var t = 0, n = 0; n <= e; t += r[n++]);
+                return t
+              })(Or(r.tm_year + 1900) ? jr : Ir, r.tm_mon - 1),
+            3
+          )
+        },
+        '%m': function(r) {
+          return d(r.tm_mon + 1, 2)
+        },
+        '%M': function(r) {
+          return d(r.tm_min, 2)
+        },
+        '%n': function() {
+          return '\n'
+        },
+        '%p': function(r) {
+          return r.tm_hour >= 0 && r.tm_hour < 12 ? 'AM' : 'PM'
+        },
+        '%S': function(r) {
+          return d(r.tm_sec, 2)
+        },
+        '%t': function() {
+          return '\t'
+        },
+        '%u': function(r) {
+          return r.tm_wday || 7
+        },
+        '%U': function(r) {
+          var e = r.tm_yday + 7 - r.tm_wday
+          return d(Math.floor(e / 7), 2)
+        },
+        '%V': function(r) {
+          var e = Math.floor((r.tm_yday + 7 - ((r.tm_wday + 6) % 7)) / 7)
+          if (((r.tm_wday + 371 - r.tm_yday - 2) % 7 <= 2 && e++, e)) {
+            if (53 == e) {
+              var t = (r.tm_wday + 371 - r.tm_yday) % 7
+              4 == t || (3 == t && Or(r.tm_year)) || (e = 1)
+            }
+          } else {
+            e = 52
+            var n = (r.tm_wday + 7 - r.tm_yday - 1) % 7
+            ;(4 == n || (5 == n && Or((r.tm_year % 400) - 1))) && e++
+          }
+          return d(e, 2)
+        },
+        '%w': function(r) {
+          return r.tm_wday
+        },
+        '%W': function(r) {
+          var e = r.tm_yday + 7 - ((r.tm_wday + 6) % 7)
+          return d(Math.floor(e / 7), 2)
+        },
+        '%y': function(r) {
+          return (r.tm_year + 1900).toString().substring(2)
+        },
+        '%Y': function(r) {
+          return r.tm_year + 1900
+        },
+        '%z': function(r) {
+          var e = r.tm_gmtoff,
+            t = e >= 0
+          return (
+            (e = ((e = Math.abs(e) / 60) / 60) * 100 + (e % 60)),
+            (t ? '+' : '-') + String('0000' + e).slice(-4)
+          )
+        },
+        '%Z': function(r) {
+          return r.tm_zone
+        },
+        '%%': function() {
+          return '%'
+        },
+      }
+      for (var u in ((i = i.replace(/%%/g, '\0\0')), w))
+        i.includes(u) && (i = i.replace(new RegExp(u, 'g'), w[u](a)))
+      var v = vr((i = i.replace(/\0\0/g, '%')), !1)
+      return v.length > e ? 0 : (zr(v, r), v.length - 1)
+    }
+    function Ur(r) {
+      return o['_' + r]
+    }
+    function Hr(r, e, t, n, o) {
+      var a = {
+          string: r => {
+            var e = 0
+            if (null != r && 0 !== r) {
+              var t = 1 + (r.length << 2)
+              z(r, (e = $r(t)), t)
+            }
+            return e
+          },
+          array: r => {
+            var e = $r(r.length)
+            return zr(r, e), e
+          },
+        },
+        i = Ur(r),
+        s = [],
+        u = 0
+      if (n)
+        for (var c = 0; c < n.length; c++) {
+          var f = a[t[c]]
+          f ? (0 === u && (u = Qr()), (s[c] = f(n[c]))) : (s[c] = n[c])
+        }
+      var l = i.apply(null, s)
+      return (function(r) {
+        return (
+          0 !== u && Jr(u),
+          (function(r) {
+            return 'string' === e ? j(r) : 'boolean' === e ? Boolean(r) : r
+          })(r)
+        )
+      })(l)
+    }
+    var Yr = function(r, e, t, n) {
+      r || (r = this),
+        (this.parent = r),
+        (this.mount = r.mount),
+        (this.mounted = null),
+        (this.id = br.nextInode++),
+        (this.name = e),
+        (this.mode = t),
+        (this.node_ops = {}),
+        (this.stream_ops = {}),
+        (this.rdev = n)
+    }
+    Object.defineProperties(Yr.prototype, {
+      read: {
+        get: function() {
+          return 365 == (365 & this.mode)
+        },
+        set: function(r) {
+          r ? (this.mode |= 365) : (this.mode &= -366)
+        },
+      },
+      write: {
+        get: function() {
+          return 146 == (146 & this.mode)
+        },
+        set: function(r) {
+          r ? (this.mode |= 146) : (this.mode &= -147)
+        },
+      },
+      isFolder: {
+        get: function() {
+          return br.isDir(this.mode)
+        },
+      },
+      isDevice: {
+        get: function() {
+          return br.isChrdev(this.mode)
+        },
+      },
+    }),
+      (br.FSNode = Yr),
+      br.staticInit(),
+      (o.FS_createPath = br.createPath),
+      (o.FS_createDataFile = br.createDataFile),
+      (o.FS_createPreloadedFile = br.createPreloadedFile),
+      (o.FS_unlink = br.unlink),
+      (o.FS_createLazyFile = br.createLazyFile),
+      (o.FS_createDevice = br.createDevice),
+      w && kr.staticInit(),
+      (gr = {
+        EPERM: 63,
+        ENOENT: 44,
+        ESRCH: 71,
+        EINTR: 27,
+        EIO: 29,
+        ENXIO: 60,
+        E2BIG: 1,
+        ENOEXEC: 45,
+        EBADF: 8,
+        ECHILD: 12,
+        EAGAIN: 6,
+        EWOULDBLOCK: 6,
+        ENOMEM: 48,
+        EACCES: 2,
+        EFAULT: 21,
+        ENOTBLK: 105,
+        EBUSY: 10,
+        EEXIST: 20,
+        EXDEV: 75,
+        ENODEV: 43,
+        ENOTDIR: 54,
+        EISDIR: 31,
+        EINVAL: 28,
+        ENFILE: 41,
+        EMFILE: 33,
+        ENOTTY: 59,
+        ETXTBSY: 74,
+        EFBIG: 22,
+        ENOSPC: 51,
+        ESPIPE: 70,
+        EROFS: 69,
+        EMLINK: 34,
+        EPIPE: 64,
+        EDOM: 18,
+        ERANGE: 68,
+        ENOMSG: 49,
+        EIDRM: 24,
+        ECHRNG: 106,
+        EL2NSYNC: 156,
+        EL3HLT: 107,
+        EL3RST: 108,
+        ELNRNG: 109,
+        EUNATCH: 110,
+        ENOCSI: 111,
+        EL2HLT: 112,
+        EDEADLK: 16,
+        ENOLCK: 46,
+        EBADE: 113,
+        EBADR: 114,
+        EXFULL: 115,
+        ENOANO: 104,
+        EBADRQC: 103,
+        EBADSLT: 102,
+        EDEADLOCK: 16,
+        EBFONT: 101,
+        ENOSTR: 100,
+        ENODATA: 116,
+        ETIME: 117,
+        ENOSR: 118,
+        ENONET: 119,
+        ENOPKG: 120,
+        EREMOTE: 121,
+        ENOLINK: 47,
+        EADV: 122,
+        ESRMNT: 123,
+        ECOMM: 124,
+        EPROTO: 65,
+        EMULTIHOP: 36,
+        EDOTDOT: 125,
+        EBADMSG: 9,
+        ENOTUNIQ: 126,
+        EBADFD: 127,
+        EREMCHG: 128,
+        ELIBACC: 129,
+        ELIBBAD: 130,
+        ELIBSCN: 131,
+        ELIBMAX: 132,
+        ELIBEXEC: 133,
+        ENOSYS: 52,
+        ENOTEMPTY: 55,
+        ENAMETOOLONG: 37,
+        ELOOP: 32,
+        EOPNOTSUPP: 138,
+        EPFNOSUPPORT: 139,
+        ECONNRESET: 15,
+        ENOBUFS: 42,
+        EAFNOSUPPORT: 5,
+        EPROTOTYPE: 67,
+        ENOTSOCK: 57,
+        ENOPROTOOPT: 50,
+        ESHUTDOWN: 140,
+        ECONNREFUSED: 14,
+        EADDRINUSE: 3,
+        ECONNABORTED: 13,
+        ENETUNREACH: 40,
+        ENETDOWN: 38,
+        ETIMEDOUT: 73,
+        EHOSTDOWN: 142,
+        EHOSTUNREACH: 23,
+        EINPROGRESS: 26,
+        EALREADY: 7,
+        EDESTADDRREQ: 17,
+        EMSGSIZE: 35,
+        EPROTONOSUPPORT: 66,
+        ESOCKTNOSUPPORT: 137,
+        EADDRNOTAVAIL: 4,
+        ENETRESET: 39,
+        EISCONN: 30,
+        ENOTCONN: 53,
+        ETOOMANYREFS: 141,
+        EUSERS: 136,
+        EDQUOT: 19,
+        ESTALE: 72,
+        ENOTSUP: 138,
+        ENOMEDIUM: 148,
+        EILSEQ: 25,
+        EOVERFLOW: 61,
+        ECANCELED: 11,
+        ENOTRECOVERABLE: 56,
+        EOWNERDEAD: 62,
+        ESTRPIPE: 135,
+      })
+    var Wr,
+      qr = {
+        l: function(r) {
+          var e = new mr(r)
+          return (
+            e.get_caught() || (e.set_caught(!0), fr--),
+            e.set_rethrown(!1),
+            cr.push(e),
+            (function(r) {
+              r.add_ref()
+            })(e),
+            e.get_exception_ptr()
+          )
+        },
+        m: function() {
+          Vr(0),
+            (function(r) {
+              if (r.release_ref() && !r.get_rethrown()) {
+                var e = r.get_destructor()
+                e && hr(e)(r.excPtr), Zr(r.excPtr)
+              }
+            })(cr.pop()),
+            (lr = 0)
+        },
+        b: function() {
+          var r = lr
+          if (!r) return Kr(0), 0
+          var e = new mr(r)
+          e.set_adjusted_ptr(r)
+          var t = e.get_type()
+          if (!t) return Kr(0), r
+          for (var n = 0; n < arguments.length; n++) {
+            var o = arguments[n]
+            if (0 === o || o === t) break
+            var a = e.ptr + 16
+            if (re(o, t, a)) return Kr(o), r
+          }
+          return Kr(t), r
+        },
+        i: function() {
+          var r = lr
+          if (!r) return Kr(0), 0
+          var e = new mr(r)
+          e.set_adjusted_ptr(r)
+          var t = e.get_type()
+          if (!t) return Kr(0), r
+          for (var n = 0; n < arguments.length; n++) {
+            var o = arguments[n]
+            if (0 === o || o === t) break
+            var a = e.ptr + 16
+            if (re(o, t, a)) return Kr(o), r
+          }
+          return Kr(t), r
+        },
+        B: function() {
+          var r = cr.pop()
+          r || nr('no exception to throw')
+          var e = r.excPtr
+          throw (r.get_rethrown() ||
+            (cr.push(r), r.set_rethrown(!0), r.set_caught(!1), fr++),
+          (lr = e),
+          e)
+        },
+        a: function(r, e, t) {
+          throw (new mr(r).init(e, t), (lr = r), fr++, r)
+        },
+        Y: function() {
+          return fr
+        },
+        e: function(r) {
+          throw (lr || (lr = r), r)
+        },
+        U: function(r, e, t, n) {
+          try {
+            if (((e = Sr.getStr(e)), (e = Sr.calculateAt(r, e)), -8 & t))
+              return -28
+            var o = br.lookupPath(e, { follow: !0 }).node
+            if (!o) return -44
+            var a = ''
+            return (
+              4 & t && (a += 'r'),
+              2 & t && (a += 'w'),
+              1 & t && (a += 'x'),
+              a && br.nodePermissions(o, a) ? -2 : 0
+            )
+          } catch (r) {
+            if (void 0 === br || !(r instanceof br.ErrnoError)) throw r
+            return -r.errno
+          }
+        },
+        E: function(r, e, t) {
+          Sr.varargs = t
+          try {
+            var n = Sr.getStreamFromFD(r)
+            switch (e) {
+              case 0:
+                return (o = Sr.get()) < 0 ? -28 : br.createStream(n, o).fd
+              case 1:
+              case 2:
+              case 6:
+              case 7:
+                return 0
+              case 3:
+                return n.flags
+              case 4:
+                var o = Sr.get()
+                return (n.flags |= o), 0
+              case 5:
+                return (o = Sr.get()), (C[(o + 0) >> 1] = 2), 0
+              case 16:
+              case 8:
+              default:
+                return -28
+              case 9:
+                return 28, (T[Gr() >> 2] = 28), -1
+            }
+          } catch (r) {
+            if (void 0 === br || !(r instanceof br.ErrnoError)) throw r
+            return -r.errno
+          }
+        },
+        ea: function(r, e) {
+          try {
+            if (0 === e) return -28
+            var t = br.cwd(),
+              n = B(t) + 1
+            return e < n ? -68 : (z(t, r, e), n)
+          } catch (r) {
+            if (void 0 === br || !(r instanceof br.ErrnoError)) throw r
+            return -r.errno
+          }
+        },
+        D: function(r, e, t) {
+          Sr.varargs = t
+          try {
+            var n = Sr.getStreamFromFD(r)
+            switch (e) {
+              case 21509:
+              case 21505:
+              case 21510:
+              case 21511:
+              case 21512:
+              case 21506:
+              case 21507:
+              case 21508:
+              case 21523:
+              case 21524:
+                return n.tty ? 0 : -59
+              case 21519:
+                if (!n.tty) return -59
+                var o = Sr.get()
+                return (T[o >> 2] = 0), 0
+              case 21520:
+                return n.tty ? -28 : -59
+              case 21531:
+                return (o = Sr.get()), br.ioctl(n, e, o)
+              default:
+                return -28
+            }
+          } catch (r) {
+            if (void 0 === br || !(r instanceof br.ErrnoError)) throw r
+            return -r.errno
+          }
+        },
+        y: function(r, e, t, n) {
+          Sr.varargs = n
+          try {
+            ;(e = Sr.getStr(e)), (e = Sr.calculateAt(r, e))
+            var o = n ? Sr.get() : 0
+            return br.open(e, t, o).fd
+          } catch (r) {
+            if (void 0 === br || !(r instanceof br.ErrnoError)) throw r
+            return -r.errno
+          }
+        },
+        aa: function(r, e, t, n) {
+          try {
+            if (((e = Sr.getStr(e)), (e = Sr.calculateAt(r, e)), n <= 0))
+              return -28
+            var o = br.readlink(e),
+              a = Math.min(n, B(o)),
+              i = A[t + a]
+            return z(o, t, n + 1), (A[t + a] = i), a
+          } catch (r) {
+            if (void 0 === br || !(r instanceof br.ErrnoError)) throw r
+            return -r.errno
+          }
+        },
+        W: function(r, e, t) {
+          try {
+            return Dr.createSocket(r, e, t).stream.fd
+          } catch (r) {
+            if (void 0 === br || !(r instanceof br.ErrnoError)) throw r
+            return -r.errno
+          }
+        },
+        ba: function(r, e) {
+          try {
+            return (r = Sr.getStr(r)), Sr.doStat(br.stat, r, e)
+          } catch (r) {
+            if (void 0 === br || !(r instanceof br.ErrnoError)) throw r
+            return -r.errno
+          }
+        },
+        _: function(r, e, t, n) {
+          try {
+            if (((e = Sr.getStr(e)), (e = Sr.calculateAt(r, e, !0)), t)) {
+              var o = Nr(t),
+                a = T[(t + 8) >> 2]
+              ;(i = 1e3 * o + a / 1e6),
+                (s = 1e3 * (o = Nr((t += 16))) + (a = T[(t + 8) >> 2]) / 1e6)
+            } else
+              var i = Date.now(),
+                s = i
+            return br.utime(e, i, s), 0
+          } catch (r) {
+            if (void 0 === br || !(r instanceof br.ErrnoError)) throw r
+            return -r.errno
+          }
+        },
+        V: function() {
+          throw 1 / 0
+        },
+        H: function(r, e) {
+          var t = new Date(1e3 * Nr(r))
+          ;(T[e >> 2] = t.getSeconds()),
+            (T[(e + 4) >> 2] = t.getMinutes()),
+            (T[(e + 8) >> 2] = t.getHours()),
+            (T[(e + 12) >> 2] = t.getDate()),
+            (T[(e + 16) >> 2] = t.getMonth()),
+            (T[(e + 20) >> 2] = t.getFullYear() - 1900),
+            (T[(e + 24) >> 2] = t.getDay())
+          var n =
+            0 |
+            (function(r) {
+              return (
+                (Or(r.getFullYear()) ? Fr : Pr)[r.getMonth()] + r.getDate() - 1
+              )
+            })(t)
+          ;(T[(e + 28) >> 2] = n),
+            (T[(e + 36) >> 2] = -60 * t.getTimezoneOffset())
+          var o = new Date(t.getFullYear(), 0, 1),
+            a = new Date(t.getFullYear(), 6, 1).getTimezoneOffset(),
+            i = o.getTimezoneOffset(),
+            s = 0 | (a != i && t.getTimezoneOffset() == Math.min(i, a))
+          T[(e + 32) >> 2] = s
+        },
+        J: function(r, e, t) {
+          var n = new Date().getFullYear(),
+            o = new Date(n, 0, 1),
+            a = new Date(n, 6, 1),
+            i = o.getTimezoneOffset(),
+            s = a.getTimezoneOffset(),
+            u = Math.max(i, s)
+          function c(r) {
+            var e = r.toTimeString().match(/\(([A-Za-z ]+)\)$/)
+            return e ? e[1] : 'GMT'
+          }
+          ;(R[r >> 2] = 60 * u), (T[e >> 2] = Number(i != s))
+          var f = c(o),
+            l = c(a),
+            d = Ar(f),
+            h = Ar(l)
+          s < i
+            ? ((R[t >> 2] = d), (R[(t + 4) >> 2] = h))
+            : ((R[t >> 2] = h), (R[(t + 4) >> 2] = d))
+        },
+        j: function() {
+          nr('')
+        },
+        G: function() {
+          return Date.now()
+        },
+        fa: function(r, e, t) {
+          M.copyWithin(r, e, e + t)
+        },
+        Z: function(r) {
+          var e,
+            t = M.length,
+            n = 2147483648
+          if ((r >>>= 0) > n) return !1
+          for (var o = 1; o <= 4; o *= 2) {
+            var a = t * (1 + 0.2 / o)
+            if (
+              ((a = Math.min(a, r + 100663296)),
+              Mr(
+                Math.min(
+                  n,
+                  (e = Math.max(r, a)) + ((65536 - (e % 65536)) % 65536)
+                )
+              ))
+            )
+              return !0
+          }
+          return !1
+        },
+        ca: function(r, e) {
+          var t = 0
+          return (
+            Tr().forEach(function(n, o) {
+              var a = e + t
+              ;(R[(r + 4 * o) >> 2] = a), Rr(n, a), (t += n.length + 1)
+            }),
+            0
+          )
+        },
+        da: function(r, e) {
+          var t = Tr()
+          R[r >> 2] = t.length
+          var n = 0
+          return (
+            t.forEach(function(r) {
+              n += r.length + 1
+            }),
+            (R[e >> 2] = n),
+            0
+          )
+        },
+        F: xr,
+        x: function(r) {
+          try {
+            var e = Sr.getStreamFromFD(r)
+            return br.close(e), 0
+          } catch (r) {
+            if (void 0 === br || !(r instanceof br.ErrnoError)) throw r
+            return r.errno
+          }
+        },
+        C: function(r, e, t, n) {
+          try {
+            var o = (function(r, e, t, n) {
+              for (var o = 0, a = 0; a < t; a++) {
+                var i = R[e >> 2],
+                  s = R[(e + 4) >> 2]
+                e += 8
+                var u = br.read(r, A, i, s, undefined)
+                if (u < 0) return -1
+                if (((o += u), u < s)) break
+              }
+              return o
+            })(Sr.getStreamFromFD(r), e, t)
+            return (R[n >> 2] = o), 0
+          } catch (r) {
+            if (void 0 === br || !(r instanceof br.ErrnoError)) throw r
+            return r.errno
+          }
+        },
+        R: function(r, e, t, n, o) {
+          try {
+            var a =
+              ((u = t) + 2097152) >>> 0 < 4194305 - !!(s = e)
+                ? (s >>> 0) + 4294967296 * u
+                : NaN
+            if (isNaN(a)) return 61
+            var i = Sr.getStreamFromFD(r)
+            return (
+              br.llseek(i, a, n),
+              (J = [
+                i.position >>> 0,
+                ((Q = i.position),
+                +Math.abs(Q) >= 1
+                  ? Q > 0
+                    ? (0 |
+                        Math.min(+Math.floor(Q / 4294967296), 4294967295)) >>>
+                      0
+                    : ~~+Math.ceil((Q - +(~~Q >>> 0)) / 4294967296) >>> 0
+                  : 0),
+              ]),
+              (T[o >> 2] = J[0]),
+              (T[(o + 4) >> 2] = J[1]),
+              i.getdents && 0 === a && 0 === n && (i.getdents = null),
+              0
+            )
+          } catch (r) {
+            if (void 0 === br || !(r instanceof br.ErrnoError)) throw r
+            return r.errno
+          }
+          var s, u
+        },
+        ga: function(r, e, t, n) {
+          try {
+            var o = (function(r, e, t, n) {
+              for (var o = 0, a = 0; a < t; a++) {
+                var i = R[e >> 2],
+                  s = R[(e + 4) >> 2]
+                e += 8
+                var u = br.write(r, A, i, s, undefined)
+                if (u < 0) return -1
+                o += u
+              }
+              return o
+            })(Sr.getStreamFromFD(r), e, t)
+            return (R[n >> 2] = o), 0
+          } catch (r) {
+            if (void 0 === br || !(r instanceof br.ErrnoError)) throw r
+            return r.errno
+          }
+        },
+        T: function(r) {
+          var e = Qr()
+          try {
+            return hr(r)()
+          } catch (r) {
+            if ((Jr(e), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        d: function(r, e) {
+          var t = Qr()
+          try {
+            return hr(r)(e)
+          } catch (r) {
+            if ((Jr(t), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        h: function(r, e, t) {
+          var n = Qr()
+          try {
+            return hr(r)(e, t)
+          } catch (r) {
+            if ((Jr(n), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        f: function(r, e, t, n) {
+          var o = Qr()
+          try {
+            return hr(r)(e, t, n)
+          } catch (r) {
+            if ((Jr(o), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        p: function(r, e, t, n, o) {
+          var a = Qr()
+          try {
+            return hr(r)(e, t, n, o)
+          } catch (r) {
+            if ((Jr(a), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        A: function(r, e, t, n, o, a) {
+          var i = Qr()
+          try {
+            return hr(r)(e, t, n, o, a)
+          } catch (r) {
+            if ((Jr(i), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        w: function(r, e, t, n, o, a) {
+          var i = Qr()
+          try {
+            return hr(r)(e, t, n, o, a)
+          } catch (r) {
+            if ((Jr(i), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        r: function(r, e, t, n, o, a, i) {
+          var s = Qr()
+          try {
+            return hr(r)(e, t, n, o, a, i)
+          } catch (r) {
+            if ((Jr(s), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        z: function(r, e, t, n, o, a, i, s) {
+          var u = Qr()
+          try {
+            return hr(r)(e, t, n, o, a, i, s)
+          } catch (r) {
+            if ((Jr(u), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        v: function(r, e, t, n, o, a, i, s, u, c, f, l) {
+          var d = Qr()
+          try {
+            return hr(r)(e, t, n, o, a, i, s, u, c, f, l)
+          } catch (r) {
+            if ((Jr(d), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        P: function(r, e, t, n, o, a, i) {
+          var s = Qr()
+          try {
+            return oe(r, e, t, n, o, a, i)
+          } catch (r) {
+            if ((Jr(s), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        K: function(r, e, t, n, o, a) {
+          var i = Qr()
+          try {
+            return ie(r, e, t, n, o, a)
+          } catch (r) {
+            if ((Jr(i), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        O: function(r, e, t, n, o) {
+          var a = Qr()
+          try {
+            return ae(r, e, t, n, o)
+          } catch (r) {
+            if ((Jr(a), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        I: function(r, e, t) {
+          var n = Qr()
+          try {
+            return te(r, e, t)
+          } catch (r) {
+            if ((Jr(n), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        k: function(r) {
+          var e = Qr()
+          try {
+            hr(r)()
+          } catch (r) {
+            if ((Jr(e), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        c: function(r, e) {
+          var t = Qr()
+          try {
+            hr(r)(e)
+          } catch (r) {
+            if ((Jr(t), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        g: function(r, e, t) {
+          var n = Qr()
+          try {
+            hr(r)(e, t)
+          } catch (r) {
+            if ((Jr(n), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        S: function(r, e, t, n) {
+          var o = Qr()
+          try {
+            hr(r)(e, t, n)
+          } catch (r) {
+            if ((Jr(o), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        n: function(r, e, t, n) {
+          var o = Qr()
+          try {
+            hr(r)(e, t, n)
+          } catch (r) {
+            if ((Jr(o), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        o: function(r, e, t, n, o) {
+          var a = Qr()
+          try {
+            hr(r)(e, t, n, o)
+          } catch (r) {
+            if ((Jr(a), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        s: function(r, e, t, n, o, a, i) {
+          var s = Qr()
+          try {
+            hr(r)(e, t, n, o, a, i)
+          } catch (r) {
+            if ((Jr(s), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        q: function(r, e, t, n, o, a, i, s) {
+          var u = Qr()
+          try {
+            hr(r)(e, t, n, o, a, i, s)
+          } catch (r) {
+            if ((Jr(u), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        t: function(r, e, t, n, o, a, i, s, u, c, f) {
+          var l = Qr()
+          try {
+            hr(r)(e, t, n, o, a, i, s, u, c, f)
+          } catch (r) {
+            if ((Jr(l), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        u: function(r, e, t, n, o, a, i, s, u, c, f, l, d, h, m, p) {
+          var w = Qr()
+          try {
+            hr(r)(e, t, n, o, a, i, s, u, c, f, l, d, h, m, p)
+          } catch (r) {
+            if ((Jr(w), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        N: function(r, e, t, n, o, a) {
+          var i = Qr()
+          try {
+            se(r, e, t, n, o, a)
+          } catch (r) {
+            if ((Jr(i), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        M: function(r, e, t, n, o) {
+          var a = Qr()
+          try {
+            ue(r, e, t, n, o)
+          } catch (r) {
+            if ((Jr(a), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        Q: function(r, e, t, n, o, a) {
+          var i = Qr()
+          try {
+            ne(r, e, t, n, o, a)
+          } catch (r) {
+            if ((Jr(i), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        L: function(r, e, t, n) {
+          var o = Qr()
+          try {
+            ce(r, e, t, n)
+          } catch (r) {
+            if ((Jr(o), r !== r + 0)) throw r
+            Vr(1, 0)
+          }
+        },
+        $: Br,
+        X: function(r, e, t, n, o) {
+          return Br(r, e, t, n)
+        },
+      },
+      Gr =
+        ((function() {
+          var r = { a: qr }
+          function e(r, e) {
+            var t,
+              n = r.exports
+            ;(o.asm = n),
+              U((S = o.asm.ha).buffer),
+              (H = o.asm.ta),
+              (t = o.asm.ia),
+              W.unshift(t),
+              tr()
+          }
+          function t(r) {
+            e(r.instance)
+          }
+          function a(e) {
+            return (function() {
+              if (!g && (m || p)) {
+                if ('function' == typeof fetch && !ar(V))
+                  return fetch(V, { credentials: 'same-origin' })
+                    .then(function(r) {
+                      if (!r.ok)
+                        throw "failed to load wasm binary file at '" + V + "'"
+                      return r.arrayBuffer()
+                    })
+                    .catch(function() {
+                      return ir(V)
+                    })
+                if (u)
+                  return new Promise(function(r, e) {
+                    u(
+                      V,
+                      function(e) {
+                        r(new Uint8Array(e))
+                      },
+                      e
+                    )
+                  })
+              }
+              return Promise.resolve().then(function() {
+                return ir(V)
+              })
+            })()
+              .then(function(e) {
+                return WebAssembly.instantiate(e, r)
+              })
+              .then(function(r) {
+                return r
+              })
+              .then(e, function(r) {
+                b('failed to asynchronously prepare wasm: ' + r), nr(r)
+              })
+          }
+          if ((er(), o.instantiateWasm))
+            try {
+              return o.instantiateWasm(r, e)
+            } catch (r) {
+              b('Module.instantiateWasm callback failed with error: ' + r), n(r)
+            }
+          ;(g ||
+          'function' != typeof WebAssembly.instantiateStreaming ||
+          or(V) ||
+          ar(V) ||
+          w ||
+          'function' != typeof fetch
+            ? a(t)
+            : fetch(V, { credentials: 'same-origin' }).then(function(e) {
+                return WebAssembly.instantiateStreaming(e, r).then(t, function(
+                  r
+                ) {
+                  return (
+                    b('wasm streaming compile failed: ' + r),
+                    b('falling back to ArrayBuffer instantiation'),
+                    a(t)
+                  )
+                })
+              })
+          ).catch(n)
+        })(),
+        (o.___wasm_call_ctors = function() {
+          return (o.___wasm_call_ctors = o.asm.ia).apply(null, arguments)
+        }),
+        (o._main = function() {
+          return (o._main = o.asm.ja).apply(null, arguments)
+        }),
+        (o.___errno_location = function() {
+          return (Gr = o.___errno_location = o.asm.ka).apply(null, arguments)
+        })),
+      Xr = (o._malloc = function() {
+        return (Xr = o._malloc = o.asm.la).apply(null, arguments)
+      }),
+      Vr =
+        ((o._itk_wasm_input_array_alloc = function() {
+          return (o._itk_wasm_input_array_alloc = o.asm.ma).apply(
+            null,
+            arguments
+          )
+        }),
+        (o._itk_wasm_input_json_alloc = function() {
+          return (o._itk_wasm_input_json_alloc = o.asm.na).apply(
+            null,
+            arguments
+          )
+        }),
+        (o._itk_wasm_output_json_address = function() {
+          return (o._itk_wasm_output_json_address = o.asm.oa).apply(
+            null,
+            arguments
+          )
+        }),
+        (o._itk_wasm_output_json_size = function() {
+          return (o._itk_wasm_output_json_size = o.asm.pa).apply(
+            null,
+            arguments
+          )
+        }),
+        (o._itk_wasm_output_array_address = function() {
+          return (o._itk_wasm_output_array_address = o.asm.qa).apply(
+            null,
+            arguments
+          )
+        }),
+        (o._itk_wasm_output_array_size = function() {
+          return (o._itk_wasm_output_array_size = o.asm.ra).apply(
+            null,
+            arguments
+          )
+        }),
+        (o._itk_wasm_free_all = function() {
+          return (o._itk_wasm_free_all = o.asm.sa).apply(null, arguments)
+        }),
+        (o._setThrew = function() {
+          return (Vr = o._setThrew = o.asm.ua).apply(null, arguments)
+        })),
+      Kr = (o.setTempRet0 = function() {
+        return (Kr = o.setTempRet0 = o.asm.va).apply(null, arguments)
+      }),
+      Qr = (o.stackSave = function() {
+        return (Qr = o.stackSave = o.asm.wa).apply(null, arguments)
+      }),
+      Jr = (o.stackRestore = function() {
+        return (Jr = o.stackRestore = o.asm.xa).apply(null, arguments)
+      }),
+      $r = (o.stackAlloc = function() {
+        return ($r = o.stackAlloc = o.asm.ya).apply(null, arguments)
+      }),
+      Zr = (o.___cxa_free_exception = function() {
+        return (Zr = o.___cxa_free_exception = o.asm.za).apply(null, arguments)
+      }),
+      re = (o.___cxa_can_catch = function() {
+        return (re = o.___cxa_can_catch = o.asm.Aa).apply(null, arguments)
+      }),
+      ee = (o.___cxa_is_pointer_type = function() {
+        return (ee = o.___cxa_is_pointer_type = o.asm.Ba).apply(null, arguments)
+      }),
+      te = (o.dynCall_jii = function() {
+        return (te = o.dynCall_jii = o.asm.Ca).apply(null, arguments)
+      }),
+      ne = (o.dynCall_viiji = function() {
+        return (ne = o.dynCall_viiji = o.asm.Da).apply(null, arguments)
+      }),
+      oe = (o.dynCall_iiiiij = function() {
+        return (oe = o.dynCall_iiiiij = o.asm.Ea).apply(null, arguments)
+      }),
+      ae = (o.dynCall_iiij = function() {
+        return (ae = o.dynCall_iiij = o.asm.Fa).apply(null, arguments)
+      }),
+      ie = (o.dynCall_iiiij = function() {
+        return (ie = o.dynCall_iiiij = o.asm.Ga).apply(null, arguments)
+      }),
+      se = (o.dynCall_viiij = function() {
+        return (se = o.dynCall_viiij = o.asm.Ha).apply(null, arguments)
+      }),
+      ue = (o.dynCall_viij = function() {
+        return (ue = o.dynCall_viij = o.asm.Ia).apply(null, arguments)
+      }),
+      ce = (o.dynCall_vij = function() {
+        return (ce = o.dynCall_vij = o.asm.Ja).apply(null, arguments)
+      })
+    function fe(r) {
+      var e = o._main
+      ;(r = r || []).unshift(d)
+      var t = r.length,
+        n = $r(4 * (t + 1)),
+        a = n >> 2
+      r.forEach(r => {
+        T[a++] = (function(r) {
+          var e = B(r) + 1,
+            t = $r(e)
+          return I(r, A, t, e), t
+        })(r)
+      }),
+        (T[a] = 0)
+      try {
+        var i = e(t, n)
+        return Lr(i), i
+      } catch (r) {
+        return (function(r) {
+          if (r instanceof sr || 'unwind' == r) return N
+          h(1, r)
+        })(r)
+      }
+    }
+    function le(r) {
+      function e() {
+        Wr ||
+          ((Wr = !0),
+          (o.calledRun = !0),
+          O ||
+            (o.noFSInit || br.init.initialized || br.init(),
+            (br.ignorePermissions = !1),
+            Er.init(),
+            (Dr.root = br.mount(Dr, {}, null)),
+            ur(W),
+            ur(q),
+            t(o),
+            o.onRuntimeInitialized && o.onRuntimeInitialized(),
+            de && fe(r),
+            (function() {
+              if (o.postRun)
+                for (
+                  'function' == typeof o.postRun && (o.postRun = [o.postRun]);
+                  o.postRun.length;
+
+                )
+                  (r = o.postRun.shift()), G.unshift(r)
+              var r
+              ur(G)
+            })()))
+      }
+      ;(r = r || l),
+        $ > 0 ||
+          ((function() {
+            if (o.preRun)
+              for (
+                'function' == typeof o.preRun && (o.preRun = [o.preRun]);
+                o.preRun.length;
+
+              )
+                (r = o.preRun.shift()), Y.unshift(r)
+            var r
+            ur(Y)
+          })(),
+          $ > 0 ||
+            (o.setStatus
+              ? (o.setStatus('Running...'),
+                setTimeout(function() {
+                  setTimeout(function() {
+                    o.setStatus('')
+                  }, 1),
+                    e()
+                }, 1))
+              : e()))
+    }
+    if (
+      ((o.addRunDependency = er),
+      (o.removeRunDependency = tr),
+      (o.FS_createPath = br.createPath),
+      (o.FS_createDataFile = br.createDataFile),
+      (o.FS_createPreloadedFile = br.createPreloadedFile),
+      (o.FS_createLazyFile = br.createLazyFile),
+      (o.FS_createDevice = br.createDevice),
+      (o.FS_unlink = br.unlink),
+      (o.callMain = fe),
+      (o.ccall = Hr),
+      (o.cwrap = function(r, e, t, n) {
+        var o = (t = t || []).every(r => 'number' === r || 'boolean' === r)
+        return 'string' !== e && o && !n
+          ? Ur(r)
+          : function() {
+              return Hr(r, e, t, arguments)
+            }
+      }),
+      (o.AsciiToString = function(r) {
+        for (var e = ''; ; ) {
+          var t = M[r++ >> 0]
+          if (!t) return e
+          e += String.fromCharCode(t)
+        }
+      }),
+      (o.writeArrayToMemory = zr),
+      (o.writeAsciiToMemory = Rr),
+      (rr = function r() {
+        Wr || le(), Wr || (rr = r)
+      }),
+      o.preInit)
+    )
+      for (
+        'function' == typeof o.preInit && (o.preInit = [o.preInit]);
+        o.preInit.length > 0;
+
+      )
+        o.preInit.pop()()
+    var de = !0
+    return (
+      o.noInitialRun && (de = !1),
+      le(),
+      (o.mountContainingDir = function(r) {
+        if (w) {
+          var e = E('path'),
+            t = e.dirname(r)
+          if (!br.isDir(t) && '/' !== t) {
+            for (var n = '/', o = t.split(e.sep), a = 1; a < o.length; a++)
+              (n += o[a]), br.analyzePath(n).exists || br.mkdir(n), (n += '/')
+            return br.mount(kr, { root: t }, n), n + e.basename(r)
+          }
+        }
+      }),
+      (o.unmountContainingDir = function(r) {
+        if (w) {
+          var e = E('path').dirname(r)
+          br.unmount(e)
+        }
+      }),
+      (o.fs_mkdirs = function(r) {
+        for (var e = '/', t = r.split('/'), n = 1; n < t.length; ++n)
+          (e += t[n]), br.analyzePath(e).exists || br.mkdir(e), (e += '/')
+      }),
+      (o.fs_readFile = function(r, e) {
+        return br.readFile(r, e)
+      }),
+      (o.fs_writeFile = function(r, e, t) {
+        return br.writeFile(r, e, t)
+      }),
+      (o.fs_unlink = function(r) {
+        return br.unlink(r)
+      }),
+      (o.fs_open = function(r, e, t) {
+        return br.open(r, e, t)
+      }),
+      (o.fs_stat = function(r) {
+        return br.stat(r)
+      }),
+      (o.fs_read = function(r, e, t, n, o) {
+        return br.read(r, e, t, n, o)
+      }),
+      (o.fs_close = function(r) {
+        return br.close(r)
+      }),
+      (o.mountContainingDir = function(r) {
+        if (w) {
+          var e = E('path'),
+            t = e.dirname(r)
+          if (!br.isDir(t) && '/' !== t) {
+            for (var n = '/', o = t.split(e.sep), a = 1; a < o.length; a++)
+              (n += o[a]), br.analyzePath(n).exists || br.mkdir(n), (n += '/')
+            return br.mount(kr, { root: t }, n), n + e.basename(r)
+          }
+        }
+      }),
+      (o.unmountContainingDir = function(r) {
+        if (w) {
+          var e = E('path').dirname(r)
+          br.unmount(e)
+        }
+      }),
+      (o.fs_mkdirs = function(r) {
+        for (var e = '/', t = r.split('/'), n = 1; n < t.length; ++n)
+          (e += t[n]), br.analyzePath(e).exists || br.mkdir(e), (e += '/')
+      }),
+      (o.fs_readFile = function(r, e) {
+        return br.readFile(r, e)
+      }),
+      (o.fs_writeFile = function(r, e, t) {
+        return br.writeFile(r, e, t)
+      }),
+      (o.fs_unlink = function(r) {
+        return br.unlink(r)
+      }),
+      (o.fs_open = function(r, e, t) {
+        return br.open(r, e, t)
+      }),
+      (o.fs_stat = function(r) {
+        return br.stat(r)
+      }),
+      (o.fs_read = function(r, e, t, n, o) {
+        return br.read(r, e, t, n, o)
+      }),
+      (o.fs_close = function(r) {
+        return br.close(r)
+      }),
+      e.ready
+    )
+  }
+})()
+export default readDicomTags
